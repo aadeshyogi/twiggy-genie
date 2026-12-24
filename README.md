@@ -4,7 +4,8 @@
 | --- | --- |
 | M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Implemented and tested locally |
 | React / Vite | Static shell only |
-| Commerce, policies, MCP, agent, chat, bonuses, evaluations | Pending |
+| M2 REST commerce and M5 server guardrails | Implemented and tested locally |
+| MCP, agent, chat, bonuses, evaluations | Pending |
 | GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
 
 ## Run locally
@@ -69,3 +70,23 @@ See [local results](planning/PROGRESS.md), [architecture](ARCHITECTURE.md) and [
 ## Deployment prerequisites
 
 After publication authorization, create an empty GitHub repository, push main with its existing history and verify Actions. Connect Railway to the repository with persistent PostgreSQL. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. No live deployment yet.
+
+## Commerce HTTP API
+
+Use the account API headers and authenticated session. All paths below are under `/api`. Send JSON by POST except for GET cart. [Shared schemas](packages/contracts/index.ts) reject extra fields. Errors use 400 for malformed input, 404 for missing or foreign orders and 409 for policy or state conflicts.
+
+| Path | Input and behavior |
+| --- | --- |
+| restaurants/search | Optional city, cuisine, restaurant, dish, veg, diet, allergens, budget, price_band, max_price, min_rating, min_dish_rating, max_spice and max_eta. Returns open restaurants with matching dish IDs and fastest matching ETA. |
+| menu | restaurant_id plus optional search filters. Includes is_open and per-dish ETA. |
+| cart | `{"action":"add","restaurant_id":"R001","dish_id":"D0001","quantity":1}`. Repeat to increment. Use set with dish_id and absolute quantity, swap with dish_id and replacement_id, remove with dish_id or clear alone. |
+| GET cart | Current lines, line totals, subtotal, fees, total, delivery, restrictions, ETA and violations. |
+| orders/preview | Send {} or stricter restrictions. Show the returned snapshot and wait for explicit approval. |
+| orders/place | Send only confirmation_id. Above ₹2,000 the first approval returns stage 2. Show the snapshot again and wait for another explicit approval before sending the new ID. Only PLACED means success. |
+| orders/track and orders/cancel | Send order_id from placement. Returns owner-scoped snapshot, status and events. |
+
+Each cart uses one restaurant in the delivery city and 1–99 units per line. Prices are whole INR with zero extra fees. Diet, allergens and budget on add, set, swap and preview tighten the cart until emptied. Search filters only affect that query. Pass intended restrictions to cart operations too. Change the default budget deliberately through PATCH profile. Common allergen aliases such as groundnuts, milk and tree nuts normalize to catalogue keys. Safety checks depend on dataset accuracy.
+
+Confirmation IDs last five minutes each. Preview again after edits or expiry. Travel uses Haversine distance at 25 km/h rounded up to whole minutes plus the longest parallel prep time. Simulation advances every 30 seconds on tracking or cancellation. Cancel while PLACED or ACCEPTED.
+
+After the verification commands, run `node tests/smoke.ts` alone with TEST_DATABASE_URL pointing to the disposable seeded database and port 35219 free. It temporarily edits catalogue fields, restores them in a finally block and restarts the production server. Reseed after an interrupted run.
