@@ -1,0 +1,12 @@
+*.zip
+/project details Screenshots/
+.env*
+!.env.example
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.pem
+*.key
