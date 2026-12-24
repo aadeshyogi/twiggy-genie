@@ -15,3 +15,8 @@
 
 - Reviewed prior work and official MCP transport and TypeScript SDK documentation. Implemented the MCP adapter, tests, Inspector harness, sanitized results and documentation. Used local PowerShell, Node, npm, Python, Prisma, PostgreSQL, Inspector CLI and Git.
 - The SDK client exposed an error-schema mismatch during testing. Updated the published union and reran local verification. Human review pending. No model integration, hosted verification or evaluator scoring.
+
+2026-12-25 IST · Phase 4 · OpenAI Codex and Google Gemini
+
+- Codex reviewed the plan, prior source, contracts, all 40 intents and [Google function calling](https://ai.google.dev/gemini-api/docs/function-calling), [models](https://ai.google.dev/gemini-api/docs/models) and [usage metadata](https://ai.google.dev/api/generate-content). Codex implemented the server integration, migration, tests, smoke harness and documentation using PowerShell, Git, Node, Prisma, PostgreSQL and Inspector. Human review pending.
+- Gemini 3.1 Flash-Lite interpreted synthetic test messages and selected from MCP results in live smoke runs. No Gemini credential or shopper token is included in evidence. Vitest substitutes scripted calls and mocked provider responses. See [sanitized failures and observed live usage](phase4.md).

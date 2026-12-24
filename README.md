@@ -6,7 +6,8 @@
 | React / Vite | Static shell only |
 | M2 REST commerce and M5 server guardrails | Implemented and tested locally |
 | M3 authenticated MCP, all eight required tools and four edits | Local SDK and Inspector verification |
-| Agent, chat, bonuses, evaluations | Pending |
+| M4 Gemini agent and streaming chat API | Live Gemini smoke and local PostgreSQL integration passed |
+| Chat frontend, bonuses, evaluations | Pending |
 | GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
 
 ## Run locally
@@ -141,3 +142,16 @@ node tests/inspector.ts
 ~~~
 
 Compare [sanitized CLI results](docs/mcp-inspector.json). Run `npm test -- tests/mcp.test.ts` for the official SDK lifecycle and negative cases.
+
+## Gemini chat API
+
+Set `GEMINI_API_KEY` in the server's ignored .env or secret store. The default `GEMINI_MODEL=gemini-3.1-flash-lite` can be changed to a compatible Gemini model with function calling. Run migrations before starting. APP_ORIGIN must reach this instance over HTTPS or loopback HTTP. No key is required for the scripted suite. A missing key makes model-dependent requests fail closed. Live requests send chat text and meal context to Google and may consume quota.
+
+Use the same session and CSRF headers as the account API. POST JSON to `/api/chat` with `{"message":"Find a mild vegetarian dinner under ₹350"}`. The default response is `{"events":[...]}`. Set `Accept: application/x-ndjson` to receive each event as a JSON line. Render text as plain text. See [ChatEvent](packages/contracts/index.ts).
+
+- Read tool name, success and milliseconds from `tool`. Replace cart state on `cart`. Display the full `preview` snapshot and expiry before enabling the requested `approval` stage. Also handle `response`, `order` and `error`.
+- Save the conversation and revision UUIDs from `done`. Every follow-up sends both fields alongside message. Each revision works once. Handle 409 by refreshing from the latest response or starting a new thread with “view cart”. Never auto-replay an approval or write.
+- Send a separate “yes” after a preview to place, or “no” to stop checkout. Above ₹2,000 display the second preview and wait for another explicit yes. Examples include “make it two”, “swap the paneer for something less spicy”, “preview”, “track my order” and “cancel my order”. A new conversation can track by explicit order UUID.
+- The server keeps recent meal context per thread. All threads for an account use its one cart. Each planning step handles one dish or edit. Use successive turns for multiple distinct dishes. Profile restrictions still apply when a request conflicts. Changing the delivery location requires a profile edit.
+
+Run `npm test` for the scripted model, adapter and real local HTTP integration suites. The agent suite uses IPv6 loopback. Allow a minute for rate buckets to expire between intensive runs. With a migrated, seeded disposable TEST_DATABASE_URL and an authorized Gemini key, run `node --env-file=.env tests/live.ts` separately. [Phase 4 evidence](docs/phase4.md) records the observed results, limitations and failure fixes.

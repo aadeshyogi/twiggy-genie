@@ -39,3 +39,13 @@ Previous HEAD a4039ab43d542a40deabaea84e4bda5bb0a2f69b, clean main.
 - Vitest 39/39 across foundation (12), commerce (20) and MCP (7). Real SDK initialization, discovery, schemas, all tools, edits, ownership, invalid/revoked/expired credentials, limits, injections, policy traps, stale and expired challenges, second approval, replay and concurrent placement. Fixed a structured tool error rejected by SDK validation after discovery.
 - node tests/smoke.ts passed production-mode REST restart and catalogue checks. node tests/inspector.ts passed independent Inspector CLI 2.20.0 discovery and separate add and view connections. Sanitized output in docs/mcp-inspector.json. Reproduction in README. Local processes stopped.
 - Codex authored and verified changes locally. Human review pending. No authorized hosted target or remote. Hosted HTTPS, ingress, CI and Docker remain unverified. Prior publication and timing risks remain. Ready for Phase 4 agent work with separate consent turns. No AI agent or live model evaluation in this phase.
+
+## 2026-12-25 IST · Phase 4 local gate passed
+
+Previous HEAD d53d685c3ffb7713eb710a8aa12180f6558db2b7. The existing blank GEMINI_API_KEY entry in .env.example was retained. Implementation e86bafc, transport hardening and tests 5bf54c1. Record the following documentation commit as the starting HEAD for Phase 5.
+
+- Codex reviewed the prior phases and all 40 intents. Added server-only Gemini function calling, authenticated SDK HTTP tools, thread storage, revision-bound encrypted approvals, NDJSON and JSON events, measured usage and timing. No frontend changes. Human review pending.
+- Windows Node 24.24.0 and loopback PostgreSQL 19. npm run generate, audit:data, migrate, seed twice, lint, typecheck, test and build passed. Four migrations applied, none pending on repeat. Prisma diff clean. Dataset audit covered 120 restaurants, 3,000 dishes, eight flagged descriptions and 40 intent structures.
+- Vitest 57/57, including the previous 39 unchanged, 14 real agent-to-MCP HTTP integration tests with a scripted model and four mocked adapter tests. node tests/smoke.ts passed REST checkout, restart, tracking and cancellation. node tests/inspector.ts passed 12-tool discovery, add and view.
+- node --env-file=.env tests/live.ts passed six turns, five real Gemini calls and 12 MCP calls. See docs/phase4.md for failures, fixes and measured usage. No live placement, full evaluation score, cost estimate or hosted validation. Local test servers stopped.
+- Ready for Phase 5 chat UI and order updates. One meal item or edit per turn, shared user cart, model interpretation and provider quota remain constraints. Hosting, publication, CI, Docker and history timing risks from earlier phases remain open.
