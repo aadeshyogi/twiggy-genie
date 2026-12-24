@@ -176,7 +176,10 @@ export function createApp(
         return res.sendStatus(403);
       next();
     },
-    limit("mcp", 240),
+    // SDK discovery probes the optional SSE channel after initialization.
+    // Bound unsupported methods separately from JSON-RPC traffic.
+    (req, res, next) =>
+      limit(req.method === "POST" ? "mcp" : "mcp-probe", 240)(req, res, next),
     authenticate(true),
     express.json({ limit: "8kb", inflate: false }),
     mcp((id) => commerce(db, id, clock)),

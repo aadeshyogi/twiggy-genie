@@ -78,6 +78,7 @@ export async function runAgent(
   async function call(name: string, args: Record<string, unknown> = {}) {
     signal.throwIfAborted();
     if (tools >= 7) throw Error("limit");
+    if (!tools) await connect();
     tools++;
     const start = Date.now();
     let ok = false;
@@ -316,15 +317,22 @@ export async function runAgent(
       explanation,
     );
   }
-  try {
+  async function connect() {
+    const endpoint = new URL("/mcp", origin);
+    if (
+      endpoint.protocol !== "https:" &&
+      !["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
+    )
+      throw Error("unsafe_origin");
     await client.connect(
-      new StreamableHTTPClientTransport(new URL("/mcp", origin), {
+      new StreamableHTTPClientTransport(endpoint, {
         requestInit: {
           headers: { Authorization: "Bearer " + token },
           redirect: "error",
         },
-        fetch: (url, init) =>
-          fetch(url, {
+        fetch: (url, init) => {
+          if (String(url) !== endpoint.href) throw Error("unsafe_destination");
+          return fetch(url, {
             ...init,
             redirect: "error",
             signal: AbortSignal.any([
@@ -332,10 +340,13 @@ export async function runAgent(
               AbortSignal.timeout(7000),
               ...(init?.signal ? [init.signal] : []),
             ]),
-          }),
+          });
+        },
       }),
       { signal, timeout: 6000 },
     );
+  }
+  try {
     await decide();
   } catch (e) {
     const code =
