@@ -1,3 +1,5 @@
+import { chat } from "./chat.ts";
+import { gemini } from "./model.ts";
 import express, {
   type ErrorRequestHandler,
   type RequestHandler,
@@ -23,7 +25,12 @@ import {
   orderRef,
   restrictions,
 } from "@twiggy/contracts";
-export function createApp(db: PrismaClient, c: Config, clock?: () => Date) {
+export function createApp(
+  db: PrismaClient,
+  c: Config,
+  clock?: () => Date,
+  model = gemini(c),
+) {
   const app = express();
   const secure = c.APP_ORIGIN.startsWith("https://");
   const name = secure ? "__Host-twiggy" : "twiggy";
@@ -152,6 +159,7 @@ export function createApp(db: PrismaClient, c: Config, clock?: () => Date) {
         return res.status(401).json({ error: "unauthorized" });
       }
       res.locals.session = session;
+      res.locals.token = token;
       next();
     };
   const authenticated = authenticate(false);
@@ -172,6 +180,12 @@ export function createApp(db: PrismaClient, c: Config, clock?: () => Date) {
     authenticate(true),
     express.json({ limit: "8kb", inflate: false }),
     mcp((id) => commerce(db, id, clock)),
+  );
+  app.post(
+    "/api/chat",
+    authenticated,
+    limit("chat", 60),
+    chat(db, c.APP_ORIGIN, model),
   );
   app.post("/api/logout", authenticated, async (req, res) => {
     const { digest } = res.locals.session;

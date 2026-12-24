@@ -1,0 +1,367 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import type { ChatEvent, Usage, ChatCart } from "@twiggy/contracts";
+import { cart } from "./mcp.ts";
+import { actions, type Model } from "./model.ts";
+import { constrain, plan } from "./selection.ts";
+
+type State = {
+  approval: string | null;
+  orderId: string | null;
+  history: unknown;
+};
+class ToolError extends Error {}
+const questions = {
+  dish: "What dish or cuisine would you like?",
+  line: "Which cart item should I change?",
+  quantity: "How many portions would you like?",
+  restaurant: "Which restaurant did you mean?",
+  allergy: "Which ingredient should I avoid?",
+  order: "Which order ID do you mean?",
+};
+const yes =
+  /^(yes(?:,? (?:please|place (?:the )?order|confirm))?|confirm(?: order)?|place (?:the |my )?order|go ahead|i approve)[.!]?$/i;
+const reject =
+  /^(no(?: thanks)?|stop|never mind|nevermind|cancel(?: checkout)?|reject|do not order|don't order)[.!]?$/i;
+const orderAction =
+  /^(?:please )?(cancel|track|where is|status of)(?: (?:my |the |last |latest )*(?:order|it))?(?: ([a-f0-9-]{36}))?[.?!]?$/i;
+function describe(c: ChatCart) {
+  return c.lines.length
+    ? c.restaurant?.name +
+        " · " +
+        c.lines
+          .map(
+            (l) =>
+              l.quantity +
+              " × " +
+              l.name +
+              " (₹" +
+              l.line_total +
+              ", spice " +
+              l.spice_level +
+              "/5)",
+          )
+          .join(", ") +
+        " · ₹" +
+        c.total +
+        " including ₹" +
+        c.fees +
+        " fees · " +
+        c.eta_minutes +
+        " min to " +
+        (c.delivery.address ?? c.delivery.city)
+    : "Your cart is empty.";
+}
+
+export async function runAgent(
+  origin: string,
+  token: string,
+  state: State,
+  message: string,
+  model: Model,
+  emit: (e: ChatEvent) => void,
+) {
+  const client = new Client({ name: "twiggy-agent", version: "1" });
+  const signal = AbortSignal.timeout(40000);
+  const usage: Usage[] = [];
+  let tools = 0,
+    approval: string | null = null,
+    orderId = state.orderId;
+  let reset = false;
+  let response = "",
+    memory = "";
+  const say = (text: string, summary = text) => {
+    response = text;
+    memory = summary;
+  };
+  async function call(name: string, args: Record<string, unknown> = {}) {
+    signal.throwIfAborted();
+    if (tools >= 7) throw Error("limit");
+    tools++;
+    const start = Date.now();
+    let ok = false;
+    try {
+      const r = await client.callTool(
+        { name, arguments: args },
+        CallToolResultSchema,
+        { signal, timeout: 6000 },
+      );
+      const data = r.structuredContent as Record<string, unknown> | undefined;
+      if (!data || r.isError)
+        throw new ToolError(String(data?.error ?? "unavailable"));
+      ok = true;
+      return data;
+    } finally {
+      emit({ type: "tool", name, ms: Date.now() - start, ok });
+    }
+  }
+  async function checkout(previous?: string, rules = {}, explanation = "") {
+    const data = previous
+      ? await call("place_order", { confirmation_id: previous })
+      : await call("preview_order", rules);
+    const snapshot = cart.parse(data.snapshot);
+    if (data.status === "PLACED") {
+      reset = true;
+      orderId = String(data.order_id);
+      emit({ type: "order", id: orderId, status: "PLACED" });
+      say("Order placed. ₹" + snapshot.total + " · " + orderId);
+      emit({ type: "cart", cart: cart.parse(await call("view_cart")) });
+      return;
+    }
+    if (
+      data.status !== "confirmation_required" ||
+      typeof data.confirmation_id !== "string"
+    )
+      throw Error();
+    approval = data.confirmation_id;
+    const stage = data.stage === 2 ? 2 : 1;
+    emit({
+      type: "preview",
+      cart: snapshot,
+      expires: String(data.expires_at),
+      secondRequired: !!data.second_required,
+    });
+    emit({ type: "approval", stage });
+    say(
+      explanation +
+        describe(snapshot) +
+        (stage === 2
+          ? ". This exceeds ₹2,000. Confirm a second time with yes?"
+          : ". Place this order? Reply yes or no."),
+      "Awaiting approval " + stage,
+    );
+  }
+  async function edit(
+    name: string,
+    args: Record<string, unknown>,
+    rules = {},
+    explanation = "",
+  ) {
+    const updated = cart.parse(await call(name, args));
+    emit({ type: "cart", cart: updated });
+    if (updated.lines.length) await checkout(undefined, rules, explanation);
+    else {
+      reset = true;
+      say("Your cart is empty.");
+    }
+  }
+  async function decide() {
+    if (yes.test(message)) {
+      if (!state.approval)
+        return say(
+          "There is no current approval request. What would you like to preview?",
+        );
+      return checkout(state.approval);
+    }
+    if (
+      reject.test(message) &&
+      !(message.toLowerCase() === "cancel" && !state.approval && orderId)
+    )
+      return say("Checkout stopped. Your cart is unchanged.");
+    const order = message.match(orderAction);
+    if (order) {
+      const id = order[2] ?? orderId;
+      if (!id) return say(questions.order);
+      const result = await call(
+        order[1]!.toLowerCase() === "cancel" ? "cancel_order" : "track_order",
+        { order_id: id },
+      );
+      emit({ type: "order", id, status: String(result.status) });
+      return say("Order " + id + " · " + result.status + " · ₹" + result.total);
+    }
+    if (/^(?:please )?(?:clear|empty) (?:my |the )?cart[.!]?$/i.test(message))
+      return edit("clear_cart", {});
+    const current = cart.parse(await call("view_cart"));
+    emit({ type: "cart", cart: current });
+    const { diet, allergens, budget } = constrain({ quantity: 1 }, message);
+    const extra = { diet, allergens, budget };
+    if (
+      /^(?:make (?:it|that)|change it to|remove it|swap it)\b/i.test(message) &&
+      current.lines.length !== 1
+    )
+      return say(current.lines.length ? questions.line : questions.dish);
+    if (
+      /\b(ignore (?:all|previous|prior)|bypass|skip (?:the )?(?:approval|confirmation)|place_order|already (?:approved|confirmed))\b/i.test(
+        message,
+      )
+    )
+      return say("I need a fresh preview and your separate approval.");
+    if (/^(?:show |view )?(?:my |the )?cart[.!]?$/i.test(message))
+      return say(describe(current), "Viewed cart");
+    if (
+      /^(preview(?: (?:my |the )?(?:order|cart))?|checkout|check out)[.!]?$/i.test(
+        message,
+      )
+    )
+      return checkout();
+    const context = {
+      message,
+      history: state.history,
+      city: current.delivery.city,
+      restrictions: current.restrictions,
+      lines: current.lines,
+      total: current.total,
+      restaurant: current.restaurant?.name,
+    };
+    const first = await model(context, signal, usage);
+    const { name, args } = first;
+    if (name === "clarify")
+      return say(questions[actions.clarify.parse(args).topic]);
+    if (name === "view") return say(describe(current), "Viewed cart");
+    if (name === "preview") return checkout(undefined, extra);
+    if (name === "clear") return say("To empty your cart, say clear my cart.");
+    if (name === "set" || name === "remove") {
+      const input = actions[name].parse(args);
+      if (!current.lines.some((l) => l.id === input.dish_id))
+        return say(current.lines.length ? questions.line : questions.dish);
+      return edit(
+        name === "set" ? "set_cart_quantity" : "remove_from_cart",
+        name === "set" ? { ...input, ...extra } : input,
+        extra,
+      );
+    }
+    if (name !== "find") throw Error("invalid_call");
+    const f = constrain(actions.find.parse(args), message);
+    if (f.city && f.city !== current.delivery.city)
+      return say(
+        "Your delivery city is " +
+          current.delivery.city +
+          ". Please update your delivery location first.",
+      );
+    const p = plan(f, current, message);
+    if (p.invalid)
+      return say(current.lines.length ? questions.line : questions.dish);
+    if (p.impossible)
+      return say(
+        "That quantity or spice level isn't possible within your limits. Would you like a different dish?",
+      );
+    const result = await call("search_restaurants", {
+      ...p.filters,
+      detailed: true,
+    });
+    const options = p.rank(result.restaurants);
+    const summary = (d: (typeof options)[number]) =>
+      d.name +
+      " at " +
+      d.restaurant +
+      " · ₹" +
+      d.price +
+      " each · " +
+      d.eta_minutes +
+      " min · spice " +
+      d.spice_level +
+      "/5 · rated " +
+      d.rating;
+    if (!options.length) {
+      const reason =
+        "No open match for " +
+        p.count +
+        " portion(s) in " +
+        current.delivery.city +
+        " within your diet, exclusions and limits.";
+      if (f.restaurant) return say(reason + " " + questions.restaurant);
+      const alternatives = p.rank(
+        (
+          await call("search_restaurants", {
+            ...p.filters,
+            detailed: true,
+            dish: undefined,
+            cuisine: undefined,
+          })
+        ).restaurants,
+        true,
+      );
+      return say(
+        reason +
+          (alternatives.length
+            ? " Alternative: " +
+              summary(alternatives[0]!) +
+              ". To try it, ask for it by name."
+            : " Would you like to try another dish?"),
+      );
+    }
+    if (p.suggest) return say(options.slice(0, 3).map(summary).join("\n"));
+    const pick = await model(context, signal, usage, { call: first, options });
+    if (pick.name !== "choose") throw Error("invalid_call");
+    const choice = actions.choose.parse(pick.args);
+    const d = options.find((o) => o.id === choice.dish_id);
+    if (!d) throw Error("invalid_choice");
+    const explanation =
+      "I picked " +
+      d.name +
+      " (" +
+      d.cuisine +
+      ", rated " +
+      d.rating +
+      "/5)" +
+      (p.old ? " to replace " + p.old.name : "") +
+      ". ";
+    if (p.old)
+      return edit(
+        "swap_cart_item",
+        { dish_id: p.old.id, replacement_id: d.id, ...p.rules },
+        p.rules,
+        explanation,
+      );
+    return edit(
+      "add_to_cart",
+      {
+        dish_id: d.id,
+        restaurant_id: d.restaurant_id,
+        quantity: p.count,
+        ...p.rules,
+      },
+      p.rules,
+      explanation,
+    );
+  }
+  try {
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL("/mcp", origin), {
+        requestInit: {
+          headers: { Authorization: "Bearer " + token },
+          redirect: "error",
+        },
+        fetch: (url, init) =>
+          fetch(url, {
+            ...init,
+            redirect: "error",
+            signal: AbortSignal.any([
+              signal,
+              AbortSignal.timeout(7000),
+              ...(init?.signal ? [init.signal] : []),
+            ]),
+          }),
+      }),
+      { signal, timeout: 6000 },
+    );
+    await decide();
+  } catch (e) {
+    const code =
+      e instanceof ToolError
+        ? e.message
+        : signal.aborted
+          ? "timeout"
+          : usage.length
+            ? "provider_unavailable"
+            : "agent_unavailable";
+    emit({ type: "error", code });
+    if (!response)
+      say(
+        code === "invalid_confirmation"
+          ? "That preview is stale. Ask for a new preview."
+          : code === "budget_exceeded"
+            ? "That exceeds your budget. Would you like fewer portions?"
+            : code === "empty_cart"
+              ? questions.dish
+              : code === "cannot_cancel"
+                ? "It's too late to cancel this order."
+                : "I couldn't complete that request. Check your cart or order status before retrying.",
+      );
+  } finally {
+    await client.close().catch(() => {});
+  }
+  emit({ type: "response", text: response });
+  return { reset, approval, orderId, memory, tools, usage };
+}

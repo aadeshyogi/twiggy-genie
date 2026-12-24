@@ -324,10 +324,11 @@ export function commerce(
     return result;
   };
   return {
-    search: (input: Filter) =>
+    search: (input: Filter, detailed = false) =>
       run(async (c) =>
         (await browse(c, input)).map(({ dishes, ...r }) => ({
           ...r,
+          ...(detailed ? { dishes } : {}),
           matching_dishes: dishes.map((d) => d.id),
         })),
       ),

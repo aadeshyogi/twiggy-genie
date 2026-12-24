@@ -47,7 +47,7 @@ const dish = z.strictObject({
   prep_minutes: int,
   rating: num,
 });
-const cart = z.strictObject({
+export const cart = z.strictObject({
   restaurant: restaurant.nullable(),
   lines: z.array(dish.extend({ quantity: int, line_total: int })),
   currency: z.literal("INR"),
@@ -65,7 +65,7 @@ const cart = z.strictObject({
   }),
   restrictions: z.strictObject({
     diet: restrictions.shape.diet,
-    allergens: z.array(str),
+    allergens: restrictions.shape.allergens.unwrap(),
     budget: int.optional(),
   }),
   violations: z.array(str),
@@ -202,13 +202,17 @@ const tools = [
   tool(
     "search_restaurants",
     "Find open restaurants and matching dish IDs. Prices in INR, ETA in minutes.",
-    search,
+    search.extend({ detailed: bool.optional() }),
     z.strictObject({
       restaurants: z.array(
-        restaurant.extend({ eta_minutes, matching_dishes: z.array(str) }),
+        restaurant.extend({
+          eta_minutes,
+          dishes: z.array(dish.extend({ eta_minutes: int })).optional(),
+          matching_dishes: z.array(str),
+        }),
       ),
     }),
-    async (s, a) => ({ restaurants: await s.search(a) }),
+    async (s, a) => ({ restaurants: await s.search(a, a.detailed) }),
   ),
   tool(
     "get_menu",

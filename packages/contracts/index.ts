@@ -121,3 +121,64 @@ export const placement = z.strictObject({
   confirmation_id: z.string().regex(/^[\w-]{43}$/),
 });
 export const orderRef = z.strictObject({ order_id: z.uuid() });
+
+export const turn = z
+  .strictObject({
+    message: z.string().trim().min(1).max(1500),
+    conversation: z.uuid().optional(),
+    revision: z.uuid().optional(),
+  })
+  .refine((x) => !!x.conversation === !!x.revision);
+export type ChatCart = {
+  restaurant: { id: string; name: string; cuisine: string } | null;
+  lines: {
+    id: string;
+    name: string;
+    price: number;
+    quantity: number;
+    prep_minutes: number;
+    line_total: number;
+    spice_level: number;
+    allergens: string[];
+  }[];
+  travel_minutes: number;
+  total: number;
+  fees: number;
+  subtotal: number;
+  eta_minutes: number;
+  delivery: { city: string; address: string | null };
+  restrictions: Restrictions;
+  violations: string[];
+};
+export type Usage = {
+  model: string;
+  version?: string;
+  input?: number;
+  output?: number;
+  thinking?: number;
+  cached?: number;
+  total?: number;
+  ms: number;
+  status: number;
+};
+export type ChatEvent =
+  | { type: "response"; text: string }
+  | { type: "tool"; name: string; ms: number; ok: boolean }
+  | { type: "cart"; cart: ChatCart }
+  | {
+      type: "preview";
+      cart: ChatCart;
+      expires: string;
+      secondRequired: boolean;
+    }
+  | { type: "approval"; stage: 1 | 2 }
+  | { type: "order"; id: string; status: string }
+  | { type: "error"; code: string }
+  | {
+      type: "done";
+      conversation: string;
+      revision: string;
+      ms: number;
+      tools: number;
+      usage: Usage[];
+    };

@@ -24,15 +24,16 @@ enum Status {
 }
 
 model User {
-  id           String    @id @default(uuid())
-  email        String?   @unique
-  passwordHash String?
-  createdAt    DateTime  @default(now())
-  profile      Profile?
-  address      Address?
-  sessions     Session[]
-  cart         Cart?
-  orders       Order[]
+  id            String         @id @default(uuid())
+  email         String?        @unique
+  passwordHash  String?
+  createdAt     DateTime       @default(now())
+  profile       Profile?
+  address       Address?
+  sessions      Session[]
+  cart          Cart?
+  orders        Order[]
+  conversations Conversation[]
 }
 
 model Profile {
@@ -165,4 +166,18 @@ model RateBucket {
   expires DateTime
 
   @@index([expires])
+}
+
+model Conversation {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision  String    @default(uuid())
+  busyUntil DateTime?
+  history   Json      @default("[]")
+  approval  String?
+  orderId   String?
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
 }
