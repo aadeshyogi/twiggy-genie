@@ -138,7 +138,13 @@ async function revise(c: Context, rules: Restrictions) {
   });
   await c.tx.confirmation.deleteMany({ where: { ...c.where, usedAt: null } });
 }
-async function change(c: Context, input: z.infer<typeof cartEdit>) {
+type Edit = z.infer<typeof cartEdit>;
+type CartChange =
+  | Edit
+  | (Omit<Extract<Edit, { action: "add" }>, "restaurant_id"> & {
+      restaurant_id?: string;
+    });
+async function change(c: Context, input: CartChange) {
   const items = quantities(c);
   let rules = c.rules;
   if (input.action === "clear") items.clear();
@@ -165,7 +171,7 @@ async function change(c: Context, input: z.infer<typeof cartEdit>) {
   }
   if (!items.size) rules = {};
   const result = await quote(c, items, rules);
-  if (input.action === "add")
+  if (input.action === "add" && input.restaurant_id !== undefined)
     check(result.restaurant?.id === input.restaurant_id, "restaurant_mismatch");
   if (input.action === "swap") {
     const source = await c.tx.dish.findUniqueOrThrow({
@@ -331,7 +337,7 @@ export function commerce(
           (await browse(c, input, input.restaurant_id))[0] ?? { dishes: [] },
       ),
     view: () => run((c) => quote(c)),
-    edit: (input: z.infer<typeof cartEdit>) => run((c) => change(c, input)),
+    edit: (input: CartChange) => run((c) => change(c, input)),
     preview: (input: Restrictions) => run((c) => checkout(c, input)),
     place: (input: z.infer<typeof placement>) =>
       run((c) => checkout(c, {}, placement.parse(input).confirmation_id)),

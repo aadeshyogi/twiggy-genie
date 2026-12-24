@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@prisma/client": "^6.19.0",
     "@twiggy/contracts": "*",
-    "express": "^5.1.0",
-    "helmet": "^8",
-    "express-rate-limit": "^8",
     "cookie": "^1",
-    "@prisma/client": "^6.19.0"
+    "express": "^5.1.0",
+    "express-rate-limit": "^8",
+    "helmet": "^8"
   }
 }

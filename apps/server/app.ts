@@ -13,6 +13,7 @@ import { digest, hash, verify, issue, location, register } from "./auth.ts";
 import type { Config } from "./config.ts";
 
 import { commerce } from "./commerce.ts";
+import { mcp } from "./mcp.ts";
 import { CommerceError } from "./policy.ts";
 import {
   search,
@@ -132,22 +133,46 @@ export function createApp(db: PrismaClient, c: Config, clock?: () => Date) {
       .cookie(name, token, { ...options, maxAge: c.SESSION_SECONDS * 1000 })
       .json(req.get("origin") ? { ok: true } : { token });
   });
-  const authenticated: RequestHandler = async (req, res, next) => {
-    const auth = req.get("authorization");
-    const token =
-      auth === undefined
-        ? parse(req.headers.cookie ?? "")[name]
-        : /^Bearer ([\w-]{43})$/i.exec(auth)?.[1];
-    const session =
-      token && /^[\w-]{43}$/.test(token)
-        ? await db.session.findFirst({
-            where: { digest: digest(token), expiresAt: { gt: new Date() } },
-          })
-        : null;
-    if (!session) return res.status(401).json({ error: "unauthorized" });
-    res.locals.session = session;
-    next();
-  };
+  const authenticate =
+    (bearerOnly: boolean): RequestHandler =>
+    async (req, res, next) => {
+      const auth = req.get("authorization");
+      const token =
+        !bearerOnly && auth === undefined
+          ? parse(req.headers.cookie ?? "")[name]
+          : /^Bearer ([\w-]{43})$/i.exec(auth ?? "")?.[1];
+      const session =
+        token && /^[\w-]{43}$/.test(token)
+          ? await db.session.findFirst({
+              where: { digest: digest(token), expiresAt: { gt: new Date() } },
+            })
+          : null;
+      if (!session) {
+        if (bearerOnly) res.set("WWW-Authenticate", "Bearer");
+        return res.status(401).json({ error: "unauthorized" });
+      }
+      res.locals.session = session;
+      next();
+    };
+  const authenticated = authenticate(false);
+  app.all(
+    "/mcp",
+    (req, res, next) => {
+      res.set("Cache-Control", "no-store");
+      const origin = req.get("origin");
+      if (
+        req.get("host")?.toLowerCase() !== new URL(c.APP_ORIGIN).host ||
+        (origin !== undefined && origin !== c.APP_ORIGIN) ||
+        req.get("sec-fetch-site") === "cross-site"
+      )
+        return res.sendStatus(403);
+      next();
+    },
+    limit("mcp", 240),
+    authenticate(true),
+    express.json({ limit: "8kb", inflate: false }),
+    mcp((id) => commerce(db, id, clock)),
+  );
   app.post("/api/logout", authenticated, async (req, res) => {
     const { digest } = res.locals.session;
     await db.session.deleteMany({ where: { digest } });
