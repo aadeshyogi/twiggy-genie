@@ -1,0 +1,12 @@
+{
+  "name": "@twiggy/web",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "scripts": {
+    "build": "vite build"
+  }
+}

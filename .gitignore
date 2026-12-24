@@ -10,3 +10,5 @@ test-results/
 *.log
 *.pem
 *.key
+
+.local/
