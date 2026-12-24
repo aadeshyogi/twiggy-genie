@@ -49,3 +49,11 @@ Previous HEAD d53d685c3ffb7713eb710a8aa12180f6558db2b7. The existing blank GEMIN
 - Vitest 57/57, including the previous 39 unchanged, 14 real agent-to-MCP HTTP integration tests with a scripted model and four mocked adapter tests. node tests/smoke.ts passed REST checkout, restart, tracking and cancellation. node tests/inspector.ts passed 12-tool discovery, add and view.
 - node --env-file=.env tests/live.ts passed six turns, five real Gemini calls and 12 MCP calls. See docs/phase4.md for failures, fixes and measured usage. No live placement, full evaluation score, cost estimate or hosted validation. Local test servers stopped.
 - Ready for Phase 5 chat UI and order updates. One meal item or edit per turn, shared user cart, model interpretation and provider quota remain constraints. Hosting, publication, CI, Docker and history timing risks from earlier phases remain open.
+
+## Phase 5 · 2026-12-25 IST
+
+Previous HEAD 22e1de0a45fbe435196705eb5a0ec2fb7a887210. Backend 56e8f42 and React UI plus Playwright 931974d. Record the following documentation commit as the next starting HEAD.
+
+- Delivered onboarding, preferences, responsive chat, persistent recovery, live cart, multi-selection, staged checkout, order history and cancellation. G1 streams public server-authored results, G2 uses real order snapshots and MCP, G3 pushes authenticated simulator snapshots.
+- npm run generate, audit:data, migrate, seed, lint, typecheck, build and npm test passed. 59/59 Vitest and two Playwright scenarios passed. REST, Inspector, live Gemini CLI and live browser checks passed. See [commands, limits and screenshots](../docs/phase5.md).
+- Ready for Phase 6. No Phase 6 bonuses implemented. Free-text planning selects one dish per step. Hosting, physical devices, scale and publication remain outstanding. Human review pending.

@@ -3,11 +3,12 @@
 | Capability | Status |
 | --- | --- |
 | M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Implemented and tested locally |
-| React / Vite | Static shell only |
+| React / Vite | Responsive Genie chat, profile, cart, previews and timeline |
 | M2 REST commerce and M5 server guardrails | Implemented and tested locally |
 | M3 authenticated MCP, all eight required tools and four edits | Local SDK and Inspector verification |
 | M4 Gemini agent and streaming chat API | Live Gemini smoke and local PostgreSQL integration passed |
-| Chat frontend, bonuses, evaluations | Pending |
+| G1–G3 | Incremental NDJSON, order-derived usuals and SSE order updates |
+| Phase 6 bonuses and full evaluation | Pending |
 | GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
 
 ## Run locally
@@ -25,6 +26,17 @@ npm start
 ```
 
 Visit http://localhost:3000. GET /health reports liveness. GET /ready checks database and catalogue counts. The server runs TypeScript directly on pinned Node. Build checks types and bundles the web app.
+
+## Using Genie
+
+Sign up with an email and a password of at least 12 characters. Set your address, diet, exclusions and optional order budget. Use Preferences to edit them. Distance estimates use the city centre unless coordinates are supplied through the API. Use synthetic details for local testing.
+
+- Ask for suggestions or use Explore menus to pick several dishes from one restaurant. All chats share one account cart. Use the bag on narrow screens.
+- Review quantities, restrictions, total and destination. Approvals expire after five minutes. Above ₹2,000 confirm twice in separate turns. Decline keeps the cart. After a lost response refresh the page and check My orders before acting again.
+- Start a new chat to see your most frequently ordered basket. “My usual” checks the current menu, profile and cart before requesting approval. Cancelled orders do not count.
+- My orders shows the simulator advancing every 30 seconds. Cancellation is available through Accepted. Keep streaming response buffering off for both chat and order events. This is a simulated delivery service.
+
+For [Phase 5 verification](docs/phase5.md), build first and set TEST_DATABASE_URL to a migrated, seeded disposable PostgreSQL database. Run `npm run test:browser` with Chrome installed. On a machine using Playwright Chromium set CHROME_CHANNEL=chromium after installing its browser. Run `npm run test:browser:live` separately with an authorized server key in .env. This sends a synthetic request to Gemini and consumes quota. Keep ports 35225 and 35226 free. Screenshots are written under docs/phase5. Avoid running other database suites concurrently.
 
 ## Evaluator
 
@@ -152,6 +164,6 @@ Use the same session and CSRF headers as the account API. POST JSON to `/api/cha
 - Read tool name, success and milliseconds from `tool`. Replace cart state on `cart`. Display the full `preview` snapshot and expiry before enabling the requested `approval` stage. Also handle `response`, `order` and `error`.
 - Save the conversation and revision UUIDs from `done`. Every follow-up sends both fields alongside message. Each revision works once. Handle 409 by refreshing from the latest response or starting a new thread with “view cart”. Never auto-replay an approval or write.
 - Send a separate “yes” after a preview to place, or “no” to stop checkout. Above ₹2,000 display the second preview and wait for another explicit yes. Examples include “make it two”, “swap the paneer for something less spicy”, “preview”, “track my order” and “cancel my order”. A new conversation can track by explicit order UUID.
-- The server keeps recent meal context per thread. All threads for an account use its one cart. Each planning step handles one dish or edit. Use successive turns for multiple distinct dishes. Profile restrictions still apply when a request conflicts. Changing the delivery location requires a profile edit.
+- The server keeps recent meal context per thread. All threads for an account use its one cart. Free-text planning selects one dish or edit. Explore menus supports multiple dishes from the same restaurant in one turn. Profile restrictions still apply when a request conflicts. Changing the delivery location requires a profile edit.
 
 Run `npm test` for the scripted model, adapter and real local HTTP integration suites. The agent suite uses IPv6 loopback. Allow a minute for rate buckets to expire between intensive runs. With a migrated, seeded disposable TEST_DATABASE_URL and an authorized Gemini key, run `node --env-file=.env tests/live.ts` separately. [Phase 4 evidence](docs/phase4.md) records the observed results, limitations and failure fixes.

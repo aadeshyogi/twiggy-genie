@@ -20,3 +20,7 @@
 
 - Codex reviewed the plan, prior source, contracts, all 40 intents and [Google function calling](https://ai.google.dev/gemini-api/docs/function-calling), [models](https://ai.google.dev/gemini-api/docs/models) and [usage metadata](https://ai.google.dev/api/generate-content). Codex implemented the server integration, migration, tests, smoke harness and documentation using PowerShell, Git, Node, Prisma, PostgreSQL and Inspector. Human review pending.
 - Gemini 3.1 Flash-Lite interpreted synthetic test messages and selected from MCP results in live smoke runs. No Gemini credential or shopper token is included in evidence. Vitest substitutes scripted calls and mocked provider responses. See [sanitized failures and observed live usage](phase4.md).
+
+2026-12-25 IST · Phase 5 · OpenAI Codex and Google Gemini
+
+Codex inspected the existing contracts, implemented the UI, transcript storage, order memory, incremental responses, simulator and SSE, and ran tests using local PostgreSQL, Chrome, Playwright and Inspector. Gemini 3.1 Flash-Lite handled synthetic live browser and command-line requests. The other browser flow ran without a provider key. [Evidence and limitations](phase5.md) include the inference timeout and fixes. Human review pending.
