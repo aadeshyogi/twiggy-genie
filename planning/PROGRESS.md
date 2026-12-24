@@ -28,3 +28,14 @@ Previous HEAD 9112c17, clean main. Implementation 7cca0ac, HTTP tests and smoke 
 - npm run audit:data passed 120 restaurants, 3,000 dishes, eight flagged descriptions and 40 intent structure checks. npm run lint, npm run typecheck, npm test and npm run build passed. Vitest 32/32 across tests/foundation.test.ts (12) and tests/commerce.test.ts (20). Includes actual ₹2,000/₹2,001 carts, concurrent writes and checkout, all eight injections, policy combinations, isolation, replay and clock-driven events.
 - node tests/smoke.ts passed against production-mode loopback HTTP. Confirmed health, readiness, shell, bearer profile, cart, preview, rejection after prep, price, allergen and opening changes, placement, server restart, tracking and cancellation. Test catalogue edits restored and local servers stopped. No TLS or hosted verification.
 - Codex authored and ran local checks. Human review pending. Next gate M3 authenticated MCP transport and real SDK tests. No agent consent UI, live model, evaluation score or deployment yet. Prior publication, hosting and five-day history risks remain.
+
+## Phase 3
+Previous HEAD a4039ab43d542a40deabaea84e4bda5bb0a2f69b, clean main.
+
+2026-12-25 IST · M3 local gate passed. Implementation 7128084, tests and evidence a483eb4. Documentation commit follows. Record final HEAD at Phase 4 start.
+
+- Authenticated stateless Streamable HTTP at /mcp using official SDK 1.32.3. Eight required tools and four cart edits. Shared sessions, schemas, PostgreSQL commerce checks and checkout. No database changes.
+- Windows Node 24.24.0 and isolated loopback PostgreSQL 19. npm run audit:data passed for 120 restaurants, 3,000 dishes, eight flagged descriptions and 40 intent structures. npm run generate, migrate (three migrations present, none pending), seed twice, lint, typecheck, npm test and npm run build passed.
+- Vitest 39/39 across foundation (12), commerce (20) and MCP (7). Real SDK initialization, discovery, schemas, all tools, edits, ownership, invalid/revoked/expired credentials, limits, injections, policy traps, stale and expired challenges, second approval, replay and concurrent placement. Fixed a structured tool error rejected by SDK validation after discovery.
+- node tests/smoke.ts passed production-mode REST restart and catalogue checks. node tests/inspector.ts passed independent Inspector CLI 2.20.0 discovery and separate add and view connections. Sanitized output in docs/mcp-inspector.json. Reproduction in README. Local processes stopped.
+- Codex authored and verified changes locally. Human review pending. No authorized hosted target or remote. Hosted HTTPS, ingress, CI and Docker remain unverified. Prior publication and timing risks remain. Ready for Phase 4 agent work with separate consent turns. No AI agent or live model evaluation in this phase.

@@ -5,7 +5,8 @@
 | M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Implemented and tested locally |
 | React / Vite | Static shell only |
 | M2 REST commerce and M5 server guardrails | Implemented and tested locally |
-| MCP, agent, chat, bonuses, evaluations | Pending |
+| M3 authenticated MCP, all eight required tools and four edits | Local SDK and Inspector verification |
+| Agent, chat, bonuses, evaluations | Pending |
 | GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
 
 ## Run locally
@@ -27,11 +28,11 @@ Visit http://localhost:3000. GET /health reports liveness. GET /ready checks dat
 ## Evaluator
 
 ```sh
-curl -sS http://localhost:3000/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+TOKEN=$(curl -fsS http://localhost:3000/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).token")
 curl -sS http://localhost:3000/api/profile -H "Authorization: Bearer $TOKEN"
 ```
 
-Each POST returns HTTP 200 with only `{"token":"..."}`. Set TOKEN privately from that response. Each call creates an independent user, even with identical inputs. Tokens expire after 24 hours by default.
+Each POST returns HTTP 200 with only `{"token":"..."}`. The shell command captures TOKEN privately. Keep tracing off. Each call creates an independent user, even with identical inputs. Tokens expire after 24 hours by default.
 
 ## Account API
 
@@ -90,3 +91,53 @@ Each cart uses one restaurant in the delivery city and 1–99 units per line. Pr
 Confirmation IDs last five minutes each. Preview again after edits or expiry. Travel uses Haversine distance at 25 km/h rounded up to whole minutes plus the longest parallel prep time. Simulation advances every 30 seconds on tracking or cancellation. Cancel while PLACED or ACCEPTED.
 
 After the verification commands, run `node tests/smoke.ts` alone with TEST_DATABASE_URL pointing to the disposable seeded database and port 35219 free. It temporarily edits catalogue fields, restores them in a finally block and restarts the production server. Reseed after an interrupted run.
+
+## MCP connection
+
+With the app running, use the shell command under Evaluator or run this in PowerShell.
+
+~~~powershell
+$base = 'http://localhost:3000'
+$TOKEN = (Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}').token
+~~~
+
+In a trusted client choose **Streamable HTTP**, URL `http://localhost:3000/mcp`, and set the private Authorization header to `Bearer <value of TOKEN>` on every request. Use the same token across turns. Keep tokens, addresses and confirmation IDs out of prompts, logs and source control. Use HTTPS outside local development.
+
+For an interactive session run `node --experimental-repl-await` from the project after exporting TOKEN with `export TOKEN` or `$env:TOKEN = $TOKEN`. Paste the following into Node.
+
+~~~js
+const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
+const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js')
+const client = new Client({name:'local-shopper',version:'1'})
+await client.connect(new StreamableHTTPClientTransport(new URL('http://localhost:3000/mcp'), {requestInit:{headers:{Authorization:'Bearer '+process.env.TOKEN}}}))
+;(await client.listTools()).tools.map(t => t.name)
+const call = async (name, args={}) => (await client.callTool({name,arguments:args})).structuredContent
+await call('search_restaurants',{city:'Bengaluru',dish:'Dosa'})
+await call('get_menu',{restaurant_id:'R001'})
+await call('add_to_cart',{dish_id:'D0001',quantity:1})
+await call('view_cart')
+const preview = await call('preview_order')
+preview.snapshot
+~~~
+
+Check the snapshot and obtain explicit approval before running `const placed = await call('place_order',{confirmation_id:preview.confirmation_id})`. If `placed.stage === 2`, review `placed.snapshot`, get a second explicit approval and call place_order with the new ID. Never automate approval. For a PLACED result use `await call('track_order',{order_id:placed.order_id})` or, if cancellation is requested, `await call('cancel_order',{order_id:placed.order_id})`. Finish with `await client.close()` and clear TOKEN from your shell.
+
+Add accepts an optional matching restaurant_id. Example edits before previewing are `set_cart_quantity {"dish_id":"D0001","quantity":1}`, `swap_cart_item {"dish_id":"D0001","replacement_id":"D0005"}`, `remove_from_cart {"dish_id":"D0005"}` and `clear_cart {}`. Each edit invalidates pending approvals.
+
+### Troubleshooting
+
+- 401 means the bearer is missing, expired, invalid or revoked. Cookies alone cannot authorize MCP. A new evaluator token starts with an empty cart.
+- 403 means Host or Origin differs from APP_ORIGIN or the request is cross-site. Preserve the public Host through proxies. Match localhost versus 127.0.0.1 and the port exactly.
+- GET and DELETE return 405. Use POST with JSON and Accept containing both application/json and text/event-stream. Send one message per request within 8 KiB. On 429 respect Retry-After.
+- For tool failures inspect `isError` and `structuredContent.error` plus `message`. Recheck the cart after a lost response. Avoid blind mutation retries.
+
+### Independent smoke
+
+Run alone with TEST_DATABASE_URL set as above, a seeded disposable database and port 35220 free. Inspector runs in separate processes. The script acquires a fresh bearer, checks discovery and cart persistence and revokes the bearer on exit.
+
+~~~sh
+npm install --prefix .local --ignore-scripts @modelcontextprotocol/inspector@2.20.0
+node tests/inspector.ts
+~~~
+
+Compare [sanitized CLI results](docs/mcp-inspector.json). Run `npm test -- tests/mcp.test.ts` for the official SDK lifecycle and negative cases.

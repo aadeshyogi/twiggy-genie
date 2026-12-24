@@ -10,3 +10,8 @@
 
 - Inspected Git history, Phase 1 code, SQL, tests and catalogue. Implemented shared validation, commerce and policy services, REST, migration, integration tests and production smoke script. Updated architecture and handoff.
 - Used local PowerShell, Node, npm, Python, Prisma, PostgreSQL and Git. Results are in planning/PROGRESS.md. Injection tests exercise the API boundary without an LLM. Human review remains pending.
+
+2026-12-25 IST · Phase 3 · OpenAI Codex
+
+- Reviewed prior work and official MCP transport and TypeScript SDK documentation. Implemented the MCP adapter, tests, Inspector harness, sanitized results and documentation. Used local PowerShell, Node, npm, Python, Prisma, PostgreSQL, Inspector CLI and Git.
+- The SDK client exposed an error-schema mismatch during testing. Updated the published union and reran local verification. Human review pending. No model integration, hosted verification or evaluator scoring.
