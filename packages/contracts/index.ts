@@ -7,19 +7,52 @@ export const centers = {
   Pune: [18.5204, 73.8567],
   Chennai: [13.0827, 80.2707],
 } as const;
+const aliases = new Map(
+  Object.entries({
+    milk: "dairy",
+    lactose: "dairy",
+    peanuts: "peanut",
+    groundnut: "peanut",
+    groundnuts: "peanut",
+    tree_nuts: "tree_nut",
+    treenuts: "tree_nut",
+    treenut: "tree_nut",
+    cashew: "tree_nut",
+    almond: "tree_nut",
+    eggs: "egg",
+    soya: "soy",
+    soybean: "soy",
+    wheat: "gluten",
+    shrimp: "shellfish",
+    prawns: "shellfish",
+  }),
+);
+export function normalizeAllergen(value: string) {
+  const key = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return aliases.get(key) ?? key;
+}
 export const preferences = z.strictObject({
   diet: z.enum(["veg", "nonveg", "jain", "eggetarian"]),
   allergens: z
     .array(
-      z.enum([
-        "dairy",
-        "gluten",
-        "soy",
-        "peanut",
-        "tree_nut",
-        "egg",
-        "shellfish",
-      ]),
+      z
+        .string()
+        .max(40)
+        .transform(normalizeAllergen)
+        .pipe(
+          z.enum([
+            "dairy",
+            "gluten",
+            "soy",
+            "peanut",
+            "tree_nut",
+            "egg",
+            "shellfish",
+          ]),
+        ),
     )
     .max(7)
     .refine((a) => new Set(a).size === a.length),
@@ -42,3 +75,49 @@ export const credentials = z.strictObject({
 });
 export const signup = credentials.extend(preferences.shape).refine(paired);
 export type ProfileInput = z.infer<typeof profile>;
+
+export const restrictions = z.strictObject({
+  diet: preferences.shape.diet.optional(),
+  allergens: preferences.shape.allergens.optional(),
+  budget: z.int().positive().max(2147483647).optional(),
+});
+export type Restrictions = z.infer<typeof restrictions>;
+const restaurant_id = z.string().regex(/^R\d{3}$/),
+  dish_id = z.string().regex(/^D\d{4}$/),
+  quantity = z.int().min(1).max(99);
+const term = z.string().trim().min(1).max(100);
+const rating = z.number().min(0).max(5).optional();
+export const search = restrictions.extend({
+  city: preferences.shape.city.optional(),
+  cuisine: term.optional(),
+  restaurant: term.optional(),
+  dish: term.optional(),
+  veg: z.boolean().optional(),
+  price_band: z.int().min(1).max(4).optional(),
+  max_price: z.int().positive().optional(),
+  min_rating: rating,
+  min_dish_rating: rating,
+  max_spice: z.int().min(1).max(5).optional(),
+  max_eta: z.int().positive().optional(),
+});
+export const menu = search.extend({ restaurant_id });
+export const cartEdit = z.discriminatedUnion("action", [
+  restrictions.extend({
+    action: z.literal("add"),
+    restaurant_id,
+    dish_id,
+    quantity,
+  }),
+  restrictions.extend({ action: z.literal("set"), dish_id, quantity }),
+  restrictions.extend({
+    action: z.literal("swap"),
+    dish_id,
+    replacement_id: dish_id,
+  }),
+  z.strictObject({ action: z.literal("remove"), dish_id }),
+  z.strictObject({ action: z.literal("clear") }),
+]);
+export const placement = z.strictObject({
+  confirmation_id: z.string().regex(/^[\w-]{43}$/),
+});
+export const orderRef = z.strictObject({ order_id: z.uuid() });

@@ -105,6 +105,7 @@ model Cart {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   version       Int            @default(0)
   lines         CartLine[]
+  restrictions  Json           @default("{}")
   confirmations Confirmation[]
 }
 
@@ -122,6 +123,7 @@ model Confirmation {
   digest         String    @id
   userId         String
   cart           Cart      @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  fingerprint    String?
   cartVersion    Int
   profileVersion Int
   addressVersion Int

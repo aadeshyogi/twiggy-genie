@@ -12,7 +12,17 @@ import { credentials, profile, signup, edit } from "@twiggy/contracts";
 import { digest, hash, verify, issue, location, register } from "./auth.ts";
 import type { Config } from "./config.ts";
 
-export function createApp(db: PrismaClient, c: Config) {
+import { commerce } from "./commerce.ts";
+import { CommerceError } from "./policy.ts";
+import {
+  search,
+  menu,
+  cartEdit,
+  placement,
+  orderRef,
+  restrictions,
+} from "@twiggy/contracts";
+export function createApp(db: PrismaClient, c: Config, clock?: () => Date) {
   const app = express();
   const secure = c.APP_ORIGIN.startsWith("https://");
   const name = secure ? "__Host-twiggy" : "twiggy";
@@ -193,12 +203,65 @@ export function createApp(db: PrismaClient, c: Config) {
       });
       res.sendStatus(204);
     });
+  app.set("json escape", true);
+  type Service = ReturnType<typeof commerce>;
+  const route =
+    (fn: (s: Service, body: unknown) => Promise<unknown>): RequestHandler =>
+    async (req, res) => {
+      res.json(
+        await fn(commerce(db, res.locals.session.userId, clock), req.body),
+      );
+    };
+  app.post(
+    "/api/restaurants/search",
+    authenticated,
+    route((s, b) => s.search(search.parse(b))),
+  );
+  app.post(
+    "/api/menu",
+    authenticated,
+    route((s, b) => s.menu(menu.parse(b))),
+  );
+  app.get(
+    "/api/cart",
+    authenticated,
+    route((s) => s.view()),
+  );
+  app.post(
+    "/api/cart",
+    authenticated,
+    route((s, b) => s.edit(cartEdit.parse(b))),
+  );
+  app.post(
+    "/api/orders/preview",
+    authenticated,
+    route((s, b) => s.preview(restrictions.parse(b))),
+  );
+  app.post(
+    "/api/orders/place",
+    authenticated,
+    route((s, b) => s.place(placement.parse(b))),
+  );
+  app.post(
+    "/api/orders/track",
+    authenticated,
+    route((s, b) => s.track(orderRef.parse(b))),
+  );
+  app.post(
+    "/api/orders/cancel",
+    authenticated,
+    route((s, b) => s.cancel(orderRef.parse(b))),
+  );
   app.use(
     express.static(fileURLToPath(new URL("../web/dist", import.meta.url))),
   );
   app.use((_, res) => res.status(404).json({ error: "not_found" }));
   const errors: ErrorRequestHandler = (err, _req, res, _next) => {
     if (res.headersSent) return _next(err);
+    if (err instanceof CommerceError)
+      return res
+        .status(err.message === "not_found" ? 404 : 409)
+        .json({ error: err.message });
     if (err instanceof ZodError || err.status === 400)
       return res.status(400).json({ error: "invalid_input" });
     if (err.status === 413 || err.status === 415)
