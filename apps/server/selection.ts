@@ -62,8 +62,17 @@ export function constrain(f: Find, message: string) {
 }
 export function plan(f: Find, cart: ChatCart, message: string) {
   const { quantity, replace, min_spice, light, sort, suggest, ...filters } = f;
+  if (filters.dish)
+    filters.dish = filters.dish.replace(
+      /\b(dosa|idli|samosa|paratha|biryani|pizza|burger|roll)s\b/gi,
+      "$1",
+    );
   const old = cart.lines.find((l) => l.id === replace);
-  const count = old?.quantity ?? quantity;
+  const count =
+    old?.quantity ??
+    (suggest && /^(suggest|show|recommend) (?:me )?(?:three|3) /i.test(message)
+      ? 1
+      : quantity);
   const available =
     Math.min(cart.restrictions.budget ?? Infinity, filters.budget ?? Infinity) -
     cart.total +

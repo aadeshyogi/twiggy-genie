@@ -227,7 +227,15 @@ const tools = [
   tool(
     "add_to_cart",
     "Add units of a dish. Omit restaurant_id to infer it. Restrictions tighten the cart.",
-    add.omit({ action: true }).partial({ restaurant_id: true }),
+    add
+      .omit({ action: true })
+      .partial({ restaurant_id: true })
+      .extend({
+        additional: z
+          .array(add.pick({ dish_id: true, quantity: true }))
+          .max(24)
+          .optional(),
+      }),
     cart,
     (s, a) => s.edit({ ...a, action: "add" }),
   ),

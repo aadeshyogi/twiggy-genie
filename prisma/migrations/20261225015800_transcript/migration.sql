@@ -1,0 +1,1 @@
+ALTER TABLE "Conversation" ADD COLUMN "transcript" JSONB NOT NULL DEFAULT '[]';

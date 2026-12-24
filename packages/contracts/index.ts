@@ -137,6 +137,8 @@ export type ChatCart = {
     price: number;
     quantity: number;
     prep_minutes: number;
+    veg_type: string;
+    jain_friendly: boolean;
     line_total: number;
     spice_level: number;
     allergens: string[];
@@ -161,7 +163,21 @@ export type Usage = {
   ms: number;
   status: number;
 };
+export type Choice = {
+  id: string;
+  name: string;
+  restaurant: string;
+  restaurant_id: string;
+  price: number;
+  eta_minutes: number;
+  spice_level: number;
+  veg_type: string;
+  jain_friendly: boolean;
+  allergens: string[];
+};
 export type ChatEvent =
+  | { type: "delta"; text: string }
+  | { type: "choices"; dishes: Choice[]; rules: Restrictions; quantity: number }
   | { type: "response"; text: string }
   | { type: "tool"; name: string; ms: number; ok: boolean }
   | { type: "cart"; cart: ChatCart }

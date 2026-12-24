@@ -61,6 +61,7 @@ export async function runAgent(
   message: string,
   model: Model,
   emit: (e: ChatEvent) => void,
+  remember?: () => Promise<ChatCart | null>,
 ) {
   const client = new Client({ name: "twiggy-agent", version: "1" });
   const signal = AbortSignal.timeout(40000);
@@ -75,6 +76,9 @@ export async function runAgent(
     response = text;
     memory = summary;
   };
+  function stream(text: string) {
+    emit({ type: "delta", text });
+  }
   async function call(name: string, args: Record<string, unknown> = {}) {
     signal.throwIfAborted();
     if (tools >= 7) throw Error("limit");
@@ -98,6 +102,11 @@ export async function runAgent(
     }
   }
   async function checkout(previous?: string, rules = {}, explanation = "") {
+    stream(
+      previous
+        ? "Checking your approval… "
+        : "Checking the total and delivery details… ",
+    );
     const data = previous
       ? await call("place_order", { confirmation_id: previous })
       : await call("preview_order", rules);
@@ -141,6 +150,7 @@ export async function runAgent(
   ) {
     const updated = cart.parse(await call(name, args));
     emit({ type: "cart", cart: updated });
+    if (updated.lines.length) stream(describe(updated) + ". ");
     if (updated.lines.length) await checkout(undefined, rules, explanation);
     else {
       reset = true;
@@ -175,6 +185,34 @@ export async function runAgent(
       return edit("clear_cart", {});
     const current = cart.parse(await call("view_cart"));
     emit({ type: "cart", cart: current });
+    if (/^add D\d{4}(?:, D\d{4}){0,24}$/.test(message)) {
+      const [item, ...additional] = message
+        .slice(4)
+        .split(", ")
+        .map((dish_id) => ({ dish_id, quantity: 1 }));
+      return edit("add_to_cart", { ...item, additional });
+    }
+    if (/^(?:(?:order|add|get) )?my usual[.!]?$/i.test(message)) {
+      if (current.lines.length)
+        return say(
+          "Please clear your cart first to avoid ordering duplicates.",
+        );
+      const past = await remember?.();
+      if (!past?.lines.length)
+        return say("After your first order I can remember your usual.");
+      stream(
+        "I found your usual. Checking today’s menu and your preferences… ",
+      );
+      const [first, ...additional] = past.lines.map((l) => ({
+        dish_id: l.id,
+        quantity: l.quantity,
+      }));
+      return edit("add_to_cart", {
+        ...first,
+        restaurant_id: past.restaurant?.id,
+        additional,
+      });
+    }
     const { diet, allergens, budget } = constrain({ quantity: 1 }, message);
     const extra = { diet, allergens, budget };
     if (
@@ -205,6 +243,7 @@ export async function runAgent(
       total: current.total,
       restaurant: current.restaurant?.name,
     };
+    stream("I’m checking your preferences. ");
     const first = await model(context, signal, usage);
     const { name, args } = first;
     if (name === "clarify")
@@ -242,6 +281,25 @@ export async function runAgent(
       detailed: true,
     });
     const options = p.rank(result.restaurants);
+    if (p.suggest && !f.sort && options.length) {
+      const previous = await remember?.();
+      if (previous) {
+        const affinity = (d: (typeof options)[number]) =>
+          previous.lines.some((l) => l.id === d.id)
+            ? 2
+            : Number(d.cuisine === previous.restaurant?.cuisine);
+        options.sort((a, b) => affinity(b) - affinity(a));
+      }
+    }
+    if (options.length)
+      stream(
+        "I found " +
+          options.length +
+          (options.length === 1 ? " match" : " matches") +
+          " in " +
+          current.delivery.city +
+          ". ",
+      );
     const summary = (d: (typeof options)[number]) =>
       d.name +
       " at " +
@@ -282,12 +340,52 @@ export async function runAgent(
             : " Would you like to try another dish?"),
       );
     }
-    if (p.suggest) return say(options.slice(0, 3).map(summary).join("\n"));
+    if (p.suggest) {
+      // Confirm each restaurant's current menu before recommending its dishes.
+      const checked = new Map<string, unknown>();
+      const available: typeof options = [];
+      for (const d of options.slice(0, 3)) {
+        if (!checked.has(d.restaurant_id))
+          checked.set(
+            d.restaurant_id,
+            await call("get_menu", {
+              ...p.filters,
+              restaurant_id: d.restaurant_id,
+            }),
+          );
+        const listing = checked.get(d.restaurant_id) as {
+          is_open: boolean;
+          dishes: { id: string; price: number; eta_minutes: number }[];
+        };
+        if (
+          !listing.is_open ||
+          !listing.dishes.some(
+            (l) =>
+              l.id === d.id &&
+              l.price === d.price &&
+              l.eta_minutes === d.eta_minutes,
+          )
+        )
+          continue;
+        available.push(d);
+        stream(summary(d) + "\n");
+      }
+      if (!available.length)
+        return say("That menu changed. Would you like to search again?");
+      emit({
+        type: "choices",
+        dishes: available,
+        rules: p.rules,
+        quantity: p.count,
+      });
+      return say(available.map(summary).join("\n"));
+    }
     const pick = await model(context, signal, usage, { call: first, options });
     if (pick.name !== "choose") throw Error("invalid_call");
     const choice = actions.choose.parse(pick.args);
     const d = options.find((o) => o.id === choice.dish_id);
     if (!d) throw Error("invalid_choice");
+    stream("My pick is " + d.name + " at " + d.restaurant + ". ");
     const explanation =
       "I picked " +
       d.name +

@@ -7,8 +7,12 @@ if (!parsed.success) {
   process.exit(1);
 }
 const db = new PrismaClient();
+import { simulator } from "./feed.ts";
+const stop = simulator(db);
 const server = createApp(db, parsed.data).listen(parsed.data.PORT);
 for (const signal of ["SIGTERM", "SIGINT"])
   process.once(signal, () => {
+    stop();
+    server.closeAllConnections();
     server.close(() => void db.$disconnect());
   });

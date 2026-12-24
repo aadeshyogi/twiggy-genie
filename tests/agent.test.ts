@@ -1,3 +1,5 @@
+import { digest } from "../apps/server/auth.ts";
+import { ipKeyGenerator } from "express-rate-limit";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { PrismaClient } from "@prisma/client";
@@ -27,7 +29,21 @@ const model: Model = async (context, _, usage, follow) => {
   if (!step) throw Error("private provider failure");
   return step;
 };
+async function resetLoopbackWindow(){
+  // The phase 4 suite consumes the IPv6 loopback minute window in seconds.
+  // Only reset this suite's test-database buckets, never application limits.
+  await db.rateBucket.deleteMany({
+    where: {
+      key: {
+        in: ["chat", "mcp", "mcp-probe"].map((scope) =>
+          digest(scope + ":" + ipKeyGenerator("::1")),
+        ),
+      },
+    },
+  });
+}
 beforeAll(async () => {
+  await resetLoopbackWindow();
   await seed(db);
   http.listen(0, "::1");
   await once(http, "listening");
@@ -299,4 +315,56 @@ test("explicit quantity cap fails closed before mutation", async () => {
   });
   expect(result.error).toBe("budget_exceeded");
   expect((await s.send("preview")).preview?.lines[0]?.quantity).toBe(1);
+});
+test("multi-dish writes are atomic and usuals revalidate the current profile", async () => {
+  await resetLoopbackWindow();
+  const a = await shopper();
+  const b = await shopper();
+  expect((await a.send("add D0001, D0002")).error).toBeTruthy();
+  const placed = await a.send("add D0001, D0003");
+  expect(placed.preview?.lines.map((l) => l.quantity)).toEqual([1, 1]);
+  expect((await a.send("yes")).order?.status).toBe("PLACED");
+  expect((await b.send("my usual")).preview).toBeUndefined();
+  const headers = { Authorization: "Bearer " + a.token };
+  const r = await fetch(base + "/api/profile", {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ allergens: ["gluten"] }),
+  });
+  expect(r.status).toBe(204);
+  expect((await a.send("my usual")).error).toBeTruthy();
+  expect(
+    (await (await fetch(base + "/api/cart", { headers })).json()).lines,
+  ).toEqual([]);
+});
+test("owner-scoped history omits approvals, session keys and transient chunks", async () => {
+  const a = await shopper(),
+    b = await shopper();
+  const result = await a.send(
+    "Suggest three vegetarian dosas under ₹400",
+    find({ dish: "dosas", quantity: 3, suggest: true }),
+    true,
+  );
+  expect(result.events.find((e) => e.type === "choices")?.quantity).toBe(1);
+  expect(
+    result.events.some((e) => e.type === "delta" && e.text.includes("₹")),
+  ).toBe(true);
+  await a.send("add D0001");
+  const read = (token: string) =>
+    fetch(base + "/api/conversations", {
+      headers: { Authorization: "Bearer " + token },
+    });
+  const h = await (await read(a.token)).json();
+  expect(h.threads[0].turns).toHaveLength(2);
+  expect(h.threads[0].pending).toBe(true);
+  expect(JSON.stringify(h)).not.toMatch(/confirmation_id|"delta"|"approval":/);
+  expect(JSON.stringify(h)).not.toContain(a.token);
+  expect((await (await read(b.token)).json()).threads).toHaveLength(0);
+  expect(
+    (
+      await fetch(base + "/api/orders/events?owner=" + h.userId, {
+        headers: { Authorization: "Bearer " + b.token },
+      })
+    ).status,
+  ).toBe(403);
 });

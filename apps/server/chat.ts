@@ -7,6 +7,7 @@ import {
 import type { PrismaClient } from "@prisma/client";
 import type { RequestHandler } from "express";
 import { turn, type ChatEvent } from "@twiggy/contracts";
+import { usual } from "./feed.ts";
 import { runAgent } from "./agent.ts";
 import type { Model } from "./model.ts";
 
@@ -27,7 +28,7 @@ function seal(token: string, revision: string, value: string | null) {
     cipher.getAuthTag(),
   ]).toString("base64url");
 }
-function open(token: string, revision: string, value: string | null) {
+export function open(token: string, revision: string, value: string | null) {
   if (!value) return null;
   try {
     const bytes = Buffer.from(value, "base64url");
@@ -87,7 +88,7 @@ export function chat(
     if (stream) res.type("application/x-ndjson").set("X-Accel-Buffering", "no");
     function emit(e: ChatEvent) {
       if (stream) res.write(JSON.stringify(e) + "\n");
-      else events.push(e);
+      if (e.type !== "delta") events.push(e);
     }
     const result = await runAgent(
       origin,
@@ -96,6 +97,7 @@ export function chat(
       message,
       model,
       emit,
+      async () => usual(db, userId),
     );
     const history = Array.isArray(state.history) ? state.history.slice(-9) : [];
     const next = randomUUID();
@@ -104,6 +106,12 @@ export function chat(
       data: {
         busyUntil: null,
         revision: next,
+        transcript: JSON.parse(
+          JSON.stringify([
+            ...(Array.isArray(state.transcript) ? state.transcript : []),
+            { message, events },
+          ]),
+        ),
         history: result.reset
           ? []
           : [...history, { message, response: result.memory }],

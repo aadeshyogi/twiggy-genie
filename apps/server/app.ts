@@ -1,3 +1,4 @@
+import { feed } from "./feed.ts";
 import { chat } from "./chat.ts";
 import { gemini } from "./model.ts";
 import express, {
@@ -158,11 +159,14 @@ export function createApp(
         if (bearerOnly) res.set("WWW-Authenticate", "Bearer");
         return res.status(401).json({ error: "unauthorized" });
       }
+      if (req.get("x-owner") && req.get("x-owner") !== session.userId)
+        return res.status(401).json({ error: "unauthorized" });
       res.locals.session = session;
       res.locals.token = token;
       next();
     };
   const authenticated = authenticate(false);
+  feed(app, db, authenticated);
   app.all(
     "/mcp",
     (req, res, next) => {
@@ -222,6 +226,7 @@ export function createApp(
           where: { userId },
           data: { diet, allergens, budget, version: { increment: 1 } },
         });
+        await tx.confirmation.deleteMany({ where: { userId, usedAt: null } });
         const current = await tx.address.findUniqueOrThrow({
           where: { userId },
         });

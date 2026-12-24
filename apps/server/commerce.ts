@@ -143,6 +143,7 @@ type CartChange =
   | Edit
   | (Omit<Extract<Edit, { action: "add" }>, "restaurant_id"> & {
       restaurant_id?: string;
+      additional?: { dish_id: string; quantity: number }[];
     });
 async function change(c: Context, input: CartChange) {
   const items = quantities(c);
@@ -169,6 +170,9 @@ async function change(c: Context, input: CartChange) {
         );
     }
   }
+  if (input.action === "add" && "additional" in input)
+    for (const line of input.additional ?? [])
+      items.set(line.dish_id, (items.get(line.dish_id) ?? 0) + line.quantity);
   if (!items.size) rules = {};
   const result = await quote(c, items, rules);
   if (input.action === "add" && input.restaurant_id !== undefined)
