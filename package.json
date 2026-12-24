@@ -34,5 +34,9 @@
     "lint": "eslint apps packages prisma tests",
     "test": "vitest run",
     "audit:data": "python planning/audit.py"
+  },
+  "overrides": {
+    "deepmerge-ts": "8.0.3",
+    "effect": "3.22.6"
   }
 }

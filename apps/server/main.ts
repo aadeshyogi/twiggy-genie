@@ -1,0 +1,14 @@
+import { PrismaClient } from "@prisma/client";
+import { config } from "./config.ts";
+import { createApp } from "./app.ts";
+const parsed = config.safeParse(process.env);
+if (!parsed.success) {
+  console.error("Invalid environment configuration");
+  process.exit(1);
+}
+const db = new PrismaClient();
+const server = createApp(db, parsed.data).listen(parsed.data.PORT);
+for (const signal of ["SIGTERM", "SIGINT"])
+  process.once(signal, () => {
+    server.close(() => void db.$disconnect());
+  });

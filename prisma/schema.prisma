@@ -156,3 +156,11 @@ model OrderEvent {
 
   @@id([orderId, status])
 }
+
+model RateBucket {
+  key     String   @id
+  hits    Int
+  expires DateTime
+
+  @@index([expires])
+}

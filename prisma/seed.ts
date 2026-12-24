@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
-const db = new PrismaClient();
+
 const rows = (file: string, count: number, prefix: string, width: number) => {
   const json = readFileSync(
     new URL("../twiggy_genie_v1/" + file + ".json", import.meta.url),
@@ -18,7 +18,7 @@ const rows = (file: string, count: number, prefix: string, width: number) => {
       throw Error("Invalid dataset IDs");
   return json;
 };
-export async function seed() {
+export async function seed(db: PrismaClient) {
   const restaurants = rows("restaurants", 120, "R", 3),
     dishes = rows("dishes", 3000, "D", 4);
   await db.$transaction([
@@ -32,8 +32,9 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  const db = new PrismaClient();
   try {
-    await seed();
+    await seed(db);
     console.log("Seeded 120 restaurants and 3000 dishes");
   } catch {
     console.error("Catalogue import failed");
