@@ -7,12 +7,15 @@
     "packages/*"
   ],
   "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@playwright/test": "^1.66.1",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/supertest": "^7.2.1",
     "eslint": "^9.39.5",
+    "lucide-react": "^1.96.0",
     "prettier": "^3.10.3",
     "prisma": "^6.19.3",
     "supertest": "^7.3.2",
@@ -33,6 +36,8 @@
     "typecheck": "tsc",
     "lint": "eslint apps packages prisma tests",
     "test": "vitest run",
+    "test:browser":"node tests/browser.ts",
+    "test:browser:live":"node --env-file=.env tests/browser.ts --live",
     "audit:data": "python planning/audit.py"
   },
   "overrides": {
