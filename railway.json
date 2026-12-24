@@ -1,0 +1,8 @@
+{
+  "build": { "builder": "DOCKERFILE" },
+  "deploy": {
+    "preDeployCommand": "npm run migrate && npm run seed",
+    "healthcheckPath": "/ready",
+    "healthcheckTimeout": 120
+  }
+}

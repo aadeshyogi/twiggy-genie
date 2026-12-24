@@ -1,0 +1,14 @@
+**
+!package*.json
+!tsconfig.json
+!apps/
+!apps/**
+!packages/
+!packages/**
+!prisma/
+!prisma/**
+!twiggy_genie_v1/
+!twiggy_genie_v1/*.json
+**/node_modules
+**/dist
+**/.env*
