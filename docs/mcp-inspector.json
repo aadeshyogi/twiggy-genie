@@ -1,0 +1,23 @@
+{
+  "transport": "Streamable HTTP",
+  "tools": [
+    "search_restaurants",
+    "get_menu",
+    "add_to_cart",
+    "set_cart_quantity",
+    "swap_cart_item",
+    "remove_from_cart",
+    "clear_cart",
+    "view_cart",
+    "preview_order",
+    "place_order",
+    "track_order",
+    "cancel_order"
+  ],
+  "add_to_cart": 343,
+  "view_cart": {
+    "restaurant": "R001",
+    "dish": "D0001",
+    "total": 343
+  }
+}
