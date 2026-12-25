@@ -365,12 +365,15 @@ export function commerce(
   clock = () => new Date(),
 ) {
   const run = <T>(fn: (c: Context) => Promise<T>) =>
-    db.$transaction(async (tx) => {
-      const c = await context(tx, userId);
-      // Compatible across shoppers. Prevent catalogue writes between validation and commit.
-      await tx.$executeRaw`LOCK TABLE "Restaurant", "Dish" IN SHARE MODE`;
-      return fn(c);
-    });
+    db.$transaction(
+      async (tx) => {
+        const c = await context(tx, userId);
+        // Compatible across shoppers. Prevent catalogue writes between validation and commit.
+        await tx.$executeRaw`LOCK TABLE "Restaurant", "Dish" IN SHARE MODE`;
+        return fn(c);
+      },
+      { maxWait: 3000, timeout: 10000 },
+    );
   const order = async (
     { order_id }: z.infer<typeof orderRef>,
     cancel: boolean,

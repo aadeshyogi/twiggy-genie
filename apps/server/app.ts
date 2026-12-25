@@ -1,3 +1,4 @@
+import { trace, report } from "./diagnostics.ts";
 import { groups } from "./group.ts";
 import { usual } from "./feed.ts";
 import { feed } from "./feed.ts";
@@ -35,6 +36,7 @@ export function createApp(
   model = gemini(c),
 ) {
   const app = express();
+  app.use(trace);
   const secure = c.APP_ORIGIN.startsWith("https://");
   const name = secure ? "__Host-twiggy" : "twiggy";
   const options = {
@@ -311,7 +313,12 @@ export function createApp(
   );
   app.use((_, res) => res.status(404).json({ error: "not_found" }));
   const errors: ErrorRequestHandler = (err, _req, res, _next) => {
-    if (res.headersSent) return _next(err);
+    void _next; // Express identifies error handlers by their four arguments.
+    if (res.headersSent) {
+      report("stream", err);
+      res.end();
+      return;
+    }
     if (err instanceof CommerceError)
       return res
         .status(err.message === "not_found" ? 404 : 409)
@@ -325,7 +332,10 @@ export function createApp(
       err.code === "P2002"
     )
       return res.status(409).json({ error: "conflict" });
-    console.error("Request failed");
+    report(
+      typeof _req.route?.path === "string" ? _req.route.path : "http",
+      err,
+    );
     res.status(500).json({ error: "internal_error" });
   };
   app.use(errors);

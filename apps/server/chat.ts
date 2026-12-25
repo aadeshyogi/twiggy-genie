@@ -101,7 +101,7 @@ export function chat(
       message,
       model,
       emit,
-      async () => usual(db, userId),
+      async (kind) => usual(db, userId, kind),
     );
     const history = Array.isArray(state.history) ? state.history.slice(-9) : [];
     const next = randomUUID();

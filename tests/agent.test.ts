@@ -449,3 +449,28 @@ test("generic meal labels are not menu names and ranked choices need one inferen
   expect(r.preview?.total).toBeLessThanOrEqual(350);
   expect(r.done.usage).toHaveLength(1);
 });
+
+test("usual and latest use different non-cancelled orders and require new consent", async () => {
+  await resetLoopbackWindow();
+  const a = await shopper();
+  for (const id of ["D0001", "D0001", "D0003", "D0005"]) {
+    expect((await a.send("add " + id)).stage).toBe(1);
+    expect((await a.send("yes")).order?.status).toBe("PLACED");
+  }
+  expect((await a.send("cancel my order")).order?.status).toBe("CANCELLED");
+  for (const [msg, id] of [
+    ["Order my usual meal.", "D0001"],
+    ["Mera usual order kar do.", "D0001"],
+    ["मेरा रोज़ वाला ऑर्डर कर दो", "D0001"],
+    ["Reorder my last order.", "D0003"],
+    ["Get me what I ordered last time.", "D0003"],
+    ["Pichli baar wala order repeat karo.", "D0003"],
+    ["पिछली बार वाला ऑर्डर दोहराओ", "D0003"],
+  ] as const) {
+    const result = await a.send(msg);
+    expect(result.preview?.lines.map((l) => l.id)).toEqual([id]);
+    expect(result.stage).toBe(1);
+    expect(result.order).toBeUndefined();
+    await a.send("clear cart");
+  }
+}, 30000);

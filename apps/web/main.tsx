@@ -78,6 +78,7 @@ async function request(path: string, body?: object, stream = false) {
     },
     body: JSON.stringify(body),
   });
+  if (r.status === 401) throw Error("unauthorized");
   if (!r.ok) throw Error((await r.json()).error);
   return r;
 }
@@ -111,6 +112,9 @@ function caption({ message, events }: Turn) {
   return names?.length ? "Add " + names.join(", ") : "Add selected dishes";
 }
 function App() {
+  const [session, setSession] = useState<"checking" | "failed" | "settled">(
+    "checking",
+  );
   const [invite, link] = useState("");
   const [revision, bump] = useState(0);
   const [dictated, voice] = useState(false);
@@ -141,6 +145,7 @@ function App() {
     fail("");
   }
   function reset(msg = "") {
+    setSession("settled");
     link("");
     connect(false);
     owner = "";
@@ -166,6 +171,7 @@ function App() {
       read<ChatCart>("cart"),
     ]);
     if (owner !== h.userId) return;
+    setSession("settled");
     setProfile(p);
     setCart(c);
     setHistory(h);
@@ -179,6 +185,7 @@ function App() {
     sessionStorage.setItem("thread:" + owner, next);
   }
   async function work(fn: () => Promise<void>, initial = false) {
+    if (initial) setSession("checking");
     setBusy(true);
     fail("");
     try {
@@ -199,7 +206,10 @@ function App() {
                   ? "Connection lost. Check your cart and orders before retrying."
                   : readable(message),
         );
-        if (owner) await sync().catch(() => {});
+        if (initial) {
+          owner = "";
+          setSession("failed");
+        } else if (owner) await sync().catch(() => {});
       }
     } finally {
       setBusy(false);
@@ -358,6 +368,26 @@ function App() {
     channel.postMessage(tab);
     channel.close();
   }
+  if (session !== "settled")
+    return (
+      <main className="auth">
+        <section aria-live="polite">
+          <Brand />
+          {session === "checking" ? (
+            <p role="status">Restoring your session…</p>
+          ) : (
+            <>
+              <p role="alert">
+                Could not check your session. Check your connection.
+              </p>
+              <button onClick={() => void work(() => sync(), true)}>
+                Try again
+              </button>
+            </>
+          )}
+        </section>
+      </main>
+    );
   if (!profile || !history || !cart)
     return (
       <div className="auth">

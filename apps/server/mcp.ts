@@ -1,3 +1,4 @@
+import { report } from "./diagnostics.ts";
 import { z } from "zod";
 import {
   cartEdit,
@@ -167,6 +168,7 @@ function tool<I extends z.ZodObject>(
             (parsed.error.issues[0]?.path.join(".") || "arguments") +
             " against the tool schema.",
         );
+      const started = Date.now();
       try {
         const result = output.parse(
           JSON.parse(JSON.stringify(await run(s, parsed.data))),
@@ -188,6 +190,7 @@ function tool<I extends z.ZodObject>(
             hints[e.message] ??
               "Choose another open restaurant or compatible dish using get_menu.",
           );
+        report(name, e, started);
         return failure(
           "internal_error",
           "Check cart and order state before retrying.",

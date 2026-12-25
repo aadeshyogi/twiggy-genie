@@ -1,3 +1,4 @@
+import { report } from "./diagnostics.ts";
 import { hindi, quantityEdit, acceptHindi, stopHindi } from "./hindi.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -63,7 +64,7 @@ export async function runAgent(
   message: string,
   model: Model,
   emit: (e: ChatEvent) => void,
-  remember?: () => Promise<ChatCart | null>,
+  remember?: (kind?: "usual" | "latest") => Promise<ChatCart | null>,
 ) {
   const hi = hindi(message) || acceptHindi.test(message);
   const questions = hi
@@ -103,13 +104,16 @@ export async function runAgent(
       const r = await client.callTool(
         { name, arguments: args },
         CallToolResultSchema,
-        { signal, timeout: 6000 },
+        { signal, timeout: 15000 },
       );
       const data = r.structuredContent as Record<string, unknown> | undefined;
       if (!data || r.isError)
         throw new ToolError(String(data?.error ?? "unavailable"));
       ok = true;
       return data;
+    } catch (error) {
+      if (!(error instanceof ToolError)) report("client." + name, error, start);
+      throw error;
     } finally {
       emit({ type: "tool", name, ms: Date.now() - start, ok });
     }
@@ -269,16 +273,19 @@ export async function runAgent(
         .map((dish_id) => ({ dish_id, quantity: 1 }));
       return edit("add_to_cart", { ...item, additional });
     }
-    if (/^(?:(?:order|add|get) )?my usual[.!]?$/i.test(message)) {
+    const recall = reorderIntent(message);
+    if (recall) {
       if (current.lines.length)
         return say(
           "Please clear your cart first to avoid ordering duplicates.",
         );
-      const past = await remember?.();
+      const past = await remember?.(recall);
       if (!past?.lines.length)
-        return say("After your first order I can remember your usual.");
+        return say("There is no previous non-cancelled order to repeat.");
       stream(
-        "I found your usual. Checking today’s menu and your preferences… ",
+        recall === "latest"
+          ? "Checking your last order against today’s menu and preferences… "
+          : "I found your usual. Checking today’s menu and your preferences… ",
       );
       const [first, ...additional] = past.lines.map((l) => ({
         dish_id: l.id,
@@ -560,7 +567,7 @@ export async function runAgent(
             redirect: "error",
             signal: AbortSignal.any([
               signal,
-              AbortSignal.timeout(7000),
+              AbortSignal.timeout(16000),
               ...(init?.signal ? [init.signal] : []),
             ]),
           });
@@ -604,4 +611,32 @@ export async function runAgent(
   }
   emit({ type: "response", text: response });
   return { reset, approval, orderId, memory, tools, usage };
+}
+
+// Match the entire turn so a restriction or negation cannot be silently dropped.
+export function reorderIntent(message: string) {
+  const text = message
+    .toLowerCase()
+    .trim()
+    .replace(/[.!?।]+$/u, "")
+    .replace(/\s+/g, " ")
+    .replace(/^please | please$/g, "");
+  if (
+    /^(?:(?:order|reorder|add|get|bring)(?: me)? )?(?:my|the) usual(?: meal| order| food)?$/.test(
+      text,
+    ) ||
+    /^(?:mera|मेरे|मेरा) (?:usual|रेगुलर|सामान्य|रोज़ वाला|रोज वाला)(?: order| ऑर्डर)?(?: kar do| kardo| karo| कर दो| करो)?$/.test(
+      text,
+    )
+  )
+    return "usual";
+  if (
+    /^(?:(?:repeat|reorder|order|get|bring)(?: me)? )?(?:(?:my|the) (?:last|previous|most recent) (?:order|meal)|what i ordered last time|the same as last time)$/.test(
+      text,
+    ) ||
+    /^(?:mera |मेरा )?(?:(?:pichh?li baar wala|last time wala|pichh?la|पिछली बार वाला|पिछला)(?: order| ऑर्डर| खाना)?)(?: repeat| दोबारा| फिर से| रिपीट)?(?: karo| kar do| kardo| कर दो| करो| मंगाओ| दोहराओ)$/.test(
+      text,
+    )
+  )
+    return "latest";
 }

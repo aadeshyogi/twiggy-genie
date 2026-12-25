@@ -7,16 +7,23 @@ import { digest as fingerprint } from "./auth.ts";
 import { open } from "./chat.ts";
 
 // Most frequent exact basket, newest wins ties.
-export async function usual(db: PrismaClient, userId: string) {
+export async function usual(
+  db: PrismaClient,
+  userId: string,
+  kind: "usual" | "latest" = "usual",
+) {
   const rows = await db.order.findMany({
     where: { userId, status: { not: "CANCELLED" } },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    ...(kind === "latest" ? { take: 1 } : {}),
     select: { snapshot: true },
   });
   const counts = new Map<string, { cart: ChatCart; count: number }>();
   for (const row of rows) {
     const cart = row.snapshot as unknown as ChatCart;
-    const key = JSON.stringify(cart.lines.map((l) => [l.id, l.quantity]));
+    const key = JSON.stringify(
+      cart.lines.map((l) => [l.id, l.quantity]).sort(),
+    );
     const entry = counts.get(key) ?? { cart, count: 0 };
     entry.count++;
     counts.set(key, entry);

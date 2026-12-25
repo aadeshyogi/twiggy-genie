@@ -450,3 +450,30 @@ test("clocked picks honor host restrictions, budget remaining and usual", async 
   await a.post("cart", { action: "clear" }).expect(200);
   expect((await s.picks(usual)).dishes[0]?.reason).toBe("From your usual");
 });
+
+test("rollback after inserting an order preserves cart and unused approval", async () => {
+  const a = await client();
+  await a.add().expect(200);
+  const proof = await a.preview();
+  const failing = db.$extends({
+    query: {
+      order: {
+        async create({ args, query }) {
+          await query(args);
+          throw new Error("rollback fixture");
+        },
+      },
+    },
+  });
+  const { commerce } = await import("../apps/server/commerce.ts");
+  await expect(
+    commerce(failing as unknown as PrismaClient, a.userId).place({
+      confirmation_id: proof,
+    }),
+  ).rejects.toThrow("rollback fixture");
+  expect(await db.order.count({ where: { userId: a.userId } })).toBe(0);
+  expect((await a.view()).body.total).toBe(343);
+  await a.place(proof).expect(200);
+  await a.place(proof).expect(409);
+  expect(await db.order.count({ where: { userId: a.userId } })).toBe(1);
+});

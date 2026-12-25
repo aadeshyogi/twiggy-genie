@@ -82,6 +82,29 @@ try {
     p.on("pageerror", (e) => console.log(e.name));
     const user = email();
     await signup(p, user);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await p.route(
+      "**/api/conversations",
+      async (route) => {
+        await gate;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await p.reload({ waitUntil: "domcontentloaded" });
+    await expect(p.getByText("Restoring your session…")).toBeVisible();
+    await expect(p.getByLabel("Email")).toHaveCount(0);
+    release();
+    await expect(p.locator(".welcome")).toBeVisible();
+    await p.route("**/api/profile", (route) => route.abort(), { times: 1 });
+    await p.reload();
+    await expect(button(p, "Try again")).toBeVisible();
+    await expect(p.getByLabel("Email")).toHaveCount(0);
+    await button(p, "Try again").click();
+    await expect(p.locator(".welcome")).toBeVisible();
     if (process.argv.includes("--bonus")) {
       const evidence = async (page: Page, name: string) => {
         assert(
@@ -89,7 +112,9 @@ try {
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         );
-        await page.screenshot({ path: ".local/phase6-regression/" + name + ".png" });
+        await page.screenshot({
+          path: ".local/phase6-regression/" + name + ".png",
+        });
       };
       await p.addInitScript(() => {
         class Mock {
