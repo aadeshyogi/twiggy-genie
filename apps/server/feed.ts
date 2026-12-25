@@ -1,7 +1,8 @@
+import { combine, conflict } from "./policy.ts";
 import { admitStream } from "./streams.ts";
 import type { PrismaClient } from "@prisma/client";
 import type { Express, RequestHandler } from "express";
-import type { ChatCart } from "@twiggy/contracts";
+import { restrictions, type ChatCart } from "@twiggy/contracts";
 import { commerce, lifecycleWake, nextTransition } from "./commerce.ts";
 import { digest as fingerprint } from "./auth.ts";
 import { open } from "./chat.ts";
@@ -10,12 +11,11 @@ import { open } from "./chat.ts";
 export async function usual(
   db: PrismaClient,
   userId: string,
-  kind: "usual" | "latest" = "usual",
+  kind?: "usual" | "latest",
 ) {
   const rows = await db.order.findMany({
     where: { userId, status: { not: "CANCELLED" } },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    ...(kind === "latest" ? { take: 1 } : {}),
     select: { snapshot: true },
   });
   const counts = new Map<string, { cart: ChatCart; count: number }>();
@@ -28,9 +28,46 @@ export async function usual(
     entry.count++;
     counts.set(key, entry);
   }
-  return (
-    [...counts.values()].sort((a, b) => b.count - a.count)[0]?.cart ?? null
-  );
+  const ranked = [...counts.values()];
+  if (kind !== "latest") ranked.sort((a, b) => b.count - a.count);
+  if (!ranked.length) return null;
+  const where = { userId };
+  const ids = [
+    ...new Set(ranked.flatMap(({ cart }) => cart.lines.map((l) => l.id))),
+  ];
+  const [profile, address, current, menu] = await Promise.all([
+    db.profile.findUniqueOrThrow({ where }),
+    db.address.findUniqueOrThrow({ where }),
+    db.cart.findUniqueOrThrow({ where, select: { restrictions: true } }),
+    db.dish.findMany({
+      where: { id: { in: ids } },
+      include: { restaurant: true },
+    }),
+  ]);
+  const rules = combine(profile, restrictions.parse(current.restrictions));
+  const dishes = new Map(menu.map((d) => [d.id, d]));
+  for (const { cart } of ranked) {
+    let total = 0;
+    if (
+      cart.lines.length &&
+      cart.lines.every((l) => {
+        const d = dishes.get(l.id);
+        if (
+          !d ||
+          d.restaurant.id !== cart.restaurant?.id ||
+          !d.restaurant.is_open ||
+          d.restaurant.city !== address.city ||
+          conflict(d, rules)
+        )
+          return false;
+        total += l.quantity * d.price;
+        return total <= (rules.budget ?? Infinity);
+      })
+    )
+      return cart;
+  }
+  // An explicit repeat still goes through MCP for the precise refusal.
+  return kind ? ranked[0]!.cart : null;
 }
 
 export function simulator(db: PrismaClient) {

@@ -473,4 +473,16 @@ test("usual and latest use different non-cancelled orders and require new consen
     expect(result.order).toBeUndefined();
     await a.send("clear cart");
   }
+  const res = await fetch(base + "/api/profile", {
+    method: "PATCH",
+    headers: {
+      Authorization: "Bearer " + a.token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ allergens: ["gluten"] }),
+  });
+  expect(res.status).toBe(204);
+  const fallback = await a.send("Reorder my last order.");
+  expect(fallback.preview?.lines.map((l) => l.id)).toEqual(["D0001"]);
+  expect(fallback.stage).toBe(1);
 }, 30000);
