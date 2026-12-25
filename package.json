@@ -37,9 +37,11 @@
     "lint": "eslint apps packages prisma tests",
     "test": "vitest run",
     "test:bonus": "node tests/browser.ts --bonus",
-    "test:browser":"node tests/browser.ts",
-    "test:browser:live":"node --env-file=.env tests/browser.ts --live",
-    "audit:data": "python planning/audit.py"
+    "test:browser": "node tests/browser.ts",
+    "test:browser:live": "node --env-file=.env tests/browser.ts --live",
+    "audit:data": "python planning/audit.py",
+    "eval": "node --env-file-if-exists=.env eval/run.mjs",
+    "test:adversarial": "vitest run tests/adversarial.test.ts tests/commerce.test.ts tests/mcp.test.ts tests/agent.test.ts"
   },
   "overrides": {
     "deepmerge-ts": "8.0.3",

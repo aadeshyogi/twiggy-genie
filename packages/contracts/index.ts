@@ -154,6 +154,7 @@ export type ChatCart = {
   violations: string[];
 };
 export type Usage = {
+  attempt?: number;
   model: string;
   version?: string;
   input?: number;

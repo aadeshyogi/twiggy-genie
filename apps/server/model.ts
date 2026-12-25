@@ -100,7 +100,7 @@ export function gemini(c: Config): Model {
     });
     for (let attempt = 0; ; attempt++) {
       const start = Date.now();
-      const record: Usage = { model, status: 0, ms: 0 };
+      const record: Usage = { model, status: 0, ms: 0, attempt };
       usage.push(record);
       try {
         const r = await fetch(
