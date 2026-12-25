@@ -1,3 +1,4 @@
+import { admitStream } from "./streams.ts";
 import type { PrismaClient } from "@prisma/client";
 import type { Express, RequestHandler } from "express";
 import type { ChatCart } from "@twiggy/contracts";
@@ -85,12 +86,15 @@ export function feed(app: Express, db: PrismaClient, auth: RequestHandler) {
     res
       .set({ "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" })
       .flushHeaders();
+    if (!admitStream(userId, res)) return;
     let last = "",
       basket = "",
       beat = 0,
       timer: ReturnType<typeof setTimeout>;
     res.on("close", () => clearTimeout(timer));
     async function push() {
+      if (res.destroyed) return;
+      if (res.writableNeedDrain) return void res.destroy();
       try {
         if (
           !(await db.session.findFirst({

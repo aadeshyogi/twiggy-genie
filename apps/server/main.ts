@@ -13,6 +13,10 @@ const server = createApp(db, parsed.data).listen(parsed.data.PORT);
 for (const signal of ["SIGTERM", "SIGINT"])
   process.once(signal, () => {
     stop();
-    server.closeAllConnections();
-    server.close(() => void db.$disconnect());
+    const deadline = setTimeout(() => server.closeAllConnections(), 10000);
+    deadline.unref();
+    server.close(() => {
+      clearTimeout(deadline);
+      void db.$disconnect();
+    });
   });

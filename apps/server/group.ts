@@ -1,3 +1,4 @@
+import { admitStream } from "./streams.ts";
 import type { Express, RequestHandler } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { parse } from "cookie";
@@ -81,6 +82,7 @@ export function groups(
   app.get("/api/group/events", limit("streams", 30), async (req, res) => {
     const { invite, key } = access(req.headers.cookie);
     check(req.query.scope === digest(key).slice(0, 24), "group_closed");
+    if (!admitStream(key, res)) return;
     let signature = "",
       last = "",
       beat = 0,
@@ -90,6 +92,8 @@ export function groups(
       .flushHeaders();
     res.on("close", () => clearTimeout(timer));
     async function push() {
+      if (res.destroyed) return;
+      if (res.writableNeedDrain) return void res.destroy();
       try {
         const cart = await db.cart.findUnique({
           where: { invite },
