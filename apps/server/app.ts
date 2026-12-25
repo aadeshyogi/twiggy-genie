@@ -1,3 +1,5 @@
+import { groups } from "./group.ts";
+import { usual } from "./feed.ts";
 import { feed } from "./feed.ts";
 import { chat } from "./chat.ts";
 import { gemini } from "./model.ts";
@@ -167,6 +169,11 @@ export function createApp(
     };
   const authenticated = authenticate(false);
   feed(app, db, authenticated);
+  groups(app, db, authenticated, limit, secure);
+  app.get("/api/picks", authenticated, limit("picks", 100), async (_, res) => {
+    const id = res.locals.session.userId;
+    res.json(await commerce(db, id, clock).picks(await usual(db, id)));
+  });
   app.all(
     "/mcp",
     (req, res, next) => {

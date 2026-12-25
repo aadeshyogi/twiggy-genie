@@ -102,6 +102,9 @@ model Dish {
 }
 
 model Cart {
+  invite String? @unique
+  until DateTime?
+  members Json @default("[]")
   userId        String         @id
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   version       Int            @default(0)

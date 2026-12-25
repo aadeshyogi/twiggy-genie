@@ -65,6 +65,8 @@ export function feed(app: Express, db: PrismaClient, auth: RequestHandler) {
     const active = new Set(proofs.map((p) => p.digest));
     res.json({
       userId,
+      cartVersion: (await db.cart.findUniqueOrThrow({ where: { userId } }))
+        .version,
       usual: await usual(db, userId),
       threads: rows.map((t) => ({
         id: t.id,
@@ -84,6 +86,7 @@ export function feed(app: Express, db: PrismaClient, auth: RequestHandler) {
       .set({ "Content-Type": "text/event-stream", "X-Accel-Buffering": "no" })
       .flushHeaders();
     let last = "",
+      basket = "",
       beat = 0,
       timer: ReturnType<typeof setTimeout>;
     res.on("close", () => clearTimeout(timer));
@@ -96,6 +99,17 @@ export function feed(app: Express, db: PrismaClient, auth: RequestHandler) {
         ) {
           res.end("event: expired\ndata: {}\n\n");
           return;
+        }
+        const cart = await db.cart.findUniqueOrThrow({
+          where: { userId },
+          select: { version: true, invite: true, members: true, until: true },
+        });
+        const signature = fingerprint(
+          JSON.stringify([cart, !!cart.until && cart.until > new Date()]),
+        );
+        if (signature !== basket) {
+          basket = signature;
+          res.write("event: basket\ndata: " + cart.version + "\n\n");
         }
         const orders = await db.order.findMany({
           where: { userId },

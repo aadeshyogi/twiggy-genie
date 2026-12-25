@@ -55,7 +55,7 @@ export function chat(
 ): RequestHandler {
   return async (req, res) => {
     const start = Date.now();
-    const { message, conversation, revision } = turn.parse(req.body);
+    const { message, dictated, conversation, revision } = turn.parse(req.body);
     const userId: string = res.locals.session.userId;
     const token: string = res.locals.token;
     if (message.includes(token))
@@ -93,7 +93,11 @@ export function chat(
     const result = await runAgent(
       origin,
       token,
-      { ...state, approval: open(token, state.revision, state.approval) },
+      {
+        ...state,
+        dictated,
+        approval: open(token, state.revision, state.approval),
+      },
       message,
       model,
       emit,

@@ -124,6 +124,7 @@ export const orderRef = z.strictObject({ order_id: z.uuid() });
 
 export const turn = z
   .strictObject({
+    dictated: z.boolean().optional(),
     message: z.string().trim().min(1).max(1500),
     conversation: z.uuid().optional(),
     revision: z.uuid().optional(),

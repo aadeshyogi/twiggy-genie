@@ -1,3 +1,4 @@
+import { normalize } from "./hindi.ts";
 import { z } from "zod";
 import {
   normalizeAllergen,
@@ -30,11 +31,12 @@ const matches = z.array(
 type Find = z.infer<typeof actions.find>;
 // Keep clear numeric bounds and common exclusions even if omitted by the planner.
 export function constrain(f: Find, message: string) {
-  const text = message.toLowerCase().replace(/(\d),(?=\d{3})/g, "$1");
+  const text = normalize(message).replace(/(\d),(?=\d{3})/g, "$1");
   const cap = text.match(
     /(?:under|below|within|budget(?: of)?|up to|max(?:imum)?)\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*(?:min|hour))/,
   );
   if (cap) f.budget = Math.min(f.budget ?? Infinity, Number(cap[1]));
+  if (/dikha[oiy]|दिखा|बताओ|batao/i.test(message)) f.suggest = true;
   const eta = text.match(/(\d+)\s*min/);
   if (eta) f.max_eta = Math.min(f.max_eta ?? Infinity, Number(eta[1]));
   if (
@@ -79,7 +81,8 @@ export function plan(f: Find, cart: ChatCart, message: string) {
     (old?.line_total ?? 0);
   const { diet, allergens, budget } = filters;
   const rules = { diet, allergens, budget };
-  const milder = /less spicy|milder|less heat/i.test(message);
+  const milder =
+    /less spicy|milder|less heat|kam (?:spicy|teekha)|कम तीखा/i.test(message);
   if (milder && old)
     filters.max_spice = Math.min(filters.max_spice ?? 5, old.spice_level - 1);
   if (Number.isFinite(available))

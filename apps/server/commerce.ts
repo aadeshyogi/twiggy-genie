@@ -1,5 +1,7 @@
+import { meal } from "./meals.ts";
+import type { ChatCart } from "@twiggy/contracts";
 import type { Prisma, PrismaClient, Status } from "@prisma/client";
-import type { z } from "zod";
+import { z } from "zod";
 import {
   restrictions,
   type cartEdit,
@@ -145,7 +147,35 @@ type CartChange =
       restaurant_id?: string;
       additional?: { dish_id: string; quantity: number }[];
     });
-async function change(c: Context, input: CartChange) {
+const closed = { invite: null, until: null, members: [] };
+const roster = z.array(
+  z.object({
+    key: z.string(),
+    name: z.string(),
+    rules: restrictions,
+    items: z.record(z.string(), z.number()),
+  }),
+);
+function active(c: Context) {
+  return !!c.cart.invite && !!c.cart.until && c.cart.until > new Date();
+}
+async function change(c: Context, input: CartChange, guest = false) {
+  if (
+    !guest &&
+    active(c) &&
+    input.action !== "add" &&
+    input.action !== "clear"
+  ) {
+    const reserved = roster
+      .parse(c.cart.members)
+      .reduce((n, m) => n + (m.items[input.dish_id] ?? 0), 0);
+    check(
+      reserved === 0 || (input.action === "set" && input.quantity >= reserved),
+      "end_sharing_first",
+    );
+  }
+  if (input.action === "clear" || (c.cart.invite && !active(c)))
+    await c.tx.cart.update({ where: c.where, data: closed });
   const items = quantities(c);
   let rules = c.rules;
   if (input.action === "clear") items.clear();
@@ -205,6 +235,20 @@ async function checkout(c: Context, extra: Restrictions, approval?: string) {
   const snapshot = await quote(c, undefined, rules);
   check(snapshot.restaurant, "empty_cart");
   check(!snapshot.violations.length, snapshot.violations[0]!);
+  if (active(c)) {
+    for (const member of roster.parse(c.cart.members)) {
+      let subtotal = 0;
+      for (const line of snapshot.lines) {
+        const n = member.items[line.id] ?? 0;
+        if (n) check(!conflict(line, member.rules), "restricted_item");
+        subtotal += n * line.price;
+      }
+      check(
+        subtotal <= (member.rules.budget ?? Infinity),
+        "personal_budget_exceeded",
+      );
+    }
+  }
   const { total } = snapshot;
   if (!approval) await revise(c, rules);
   const binding = {
@@ -254,6 +298,7 @@ async function checkout(c: Context, extra: Restrictions, approval?: string) {
     },
   });
   await c.tx.cartLine.deleteMany({ where: c.where });
+  if (c.cart.invite) await c.tx.cart.update({ where: c.where, data: closed });
   await revise(c, {});
   return { status: "PLACED" as const, order_id: order.id, snapshot };
 }
@@ -328,6 +373,195 @@ export function commerce(
     return result;
   };
   return {
+    picks: (past: ChatCart | null) =>
+      run(async (c) => {
+        const period = meal(clock()),
+          cart = await quote(c);
+        const left = (cart.restrictions.budget ?? Infinity) - cart.total;
+        const rows = cart.violations.length
+          ? []
+          : await browse(c, { max_price: left }, cart.restaurant?.id);
+        const dishes = rows
+          .flatMap((r) =>
+            r.dishes
+              .filter((d) => (quantities(c).get(d.id) ?? 0) < 99)
+              .map((d) => ({
+                id: d.id,
+                name: d.name,
+                allergens: d.allergens,
+                spice: d.spice_level,
+                restaurant: r.name,
+                restaurant_id: r.id,
+                price: d.price,
+                eta: d.eta_minutes,
+                ...period.score(d, r.cuisine, past),
+              })),
+          )
+          .sort((a, b) => b.score - a.score)
+          .filter((d, i, all) => all.findIndex((x) => x.name === d.name) === i)
+          .slice(0, 3);
+        return { title: period.title, dishes };
+      }),
+    group: (
+      op: "open" | "close" | "view",
+      invite?: string,
+      key?: string,
+      join?: { name: string; rules: Restrictions },
+      edit?: { id: string; delta: number },
+    ) =>
+      run(async (c) => {
+        if (op === "close") {
+          await c.tx.cart.update({ where: c.where, data: closed });
+          return null;
+        }
+        if (op === "open") {
+          check(
+            c.cart.lines.length && !active(c),
+            "check_cart_or_existing_link",
+          );
+          const link = issue(3600);
+          await c.tx.cart.update({
+            where: c.where,
+            data: {
+              ...closed,
+              invite: link.row.digest,
+              until: link.row.expiresAt,
+            },
+          });
+          return { token: link.token };
+        }
+        if (!invite && !active(c)) {
+          if (c.cart.invite)
+            await c.tx.cart.update({ where: c.where, data: closed });
+          return null;
+        }
+        check(
+          active(c) && (!invite || invite === c.cart.invite),
+          "group_closed",
+        );
+        const members = roster.parse(c.cart.members);
+        let me = members.find((m) => m.key === key);
+        if (join && key && !me) {
+          check(members.length < 24, "group_full");
+          check(
+            !members.some(
+              (m) => m.name.toLowerCase() === join.name.toLowerCase(),
+            ) && !/^host$/i.test(join.name),
+            "name_taken",
+          );
+          me = { ...join, key, items: {} };
+          members.push(me);
+        }
+        check(!invite || me, "group_closed");
+        let cart = await quote(c);
+        check(cart.restaurant, "group_closed");
+        if (me && edit) {
+          const { id, delta } = edit;
+          const qty = (me.items[id] ?? 0) + delta;
+          check(qty >= 0, "not_your_item");
+          const total =
+            (cart.lines.find((l) => l.id === id)?.quantity ?? 0) + delta;
+          cart = await change(
+            c,
+            delta === 1
+              ? {
+                  action: "add",
+                  dish_id: id,
+                  restaurant_id: cart.restaurant.id,
+                  quantity: 1,
+                }
+              : total
+                ? { action: "set", dish_id: id, quantity: total }
+                : { action: "remove", dish_id: id },
+            true,
+          );
+          me.items[id] = qty;
+          if (delta > 0) {
+            const dish = await c.tx.dish.findUniqueOrThrow({ where: { id } });
+            check(!conflict(dish, me.rules), "restricted_item");
+            check(
+              cart.lines.reduce(
+                (n, d) => n + d.price * (me!.items[d.id] ?? 0),
+                0,
+              ) <= (me.rules.budget ?? Infinity),
+              "personal_budget_exceeded",
+            );
+          }
+        }
+        if (join || edit)
+          await c.tx.cart.update({
+            where: c.where,
+            data: cart.lines.length ? { members } : closed,
+          });
+        const people = [
+          ...members,
+          {
+            key: "",
+            name: "Host",
+            items: Object.fromEntries(
+              cart.lines.map((l) => [
+                l.id,
+                l.quantity -
+                  members.reduce((n, m) => n + (m.items[l.id] ?? 0), 0),
+              ]),
+            ),
+          },
+        ].map((m) => {
+          const lines = cart.lines.flatMap((d) =>
+            m.items[d.id]
+              ? [
+                  {
+                    id: d.id,
+                    name: d.name,
+                    quantity: m.items[d.id]!,
+                    price: d.price,
+                  },
+                ]
+              : [],
+          );
+          return {
+            name: m.name,
+            mine: m.key === (key ?? ""),
+            lines,
+            subtotal: lines.reduce((n, l) => n + l.price * l.quantity, 0),
+          };
+        });
+        const remaining = Math.min(
+          (me?.rules.budget ?? Infinity) -
+            (people.find((p) => p.mine)?.subtotal ?? 0),
+          (cart.restrictions.budget ?? Infinity) - cart.total,
+        );
+        const menu =
+          me && cart.restaurant?.is_open && !cart.violations.length
+            ? ((
+                await browse(
+                  c,
+                  { ...me.rules, max_price: remaining },
+                  cart.restaurant.id,
+                )
+              )[0]?.dishes
+                .filter((d) => (quantities(c).get(d.id) ?? 0) < 99)
+                .map(
+                  ({ id, name, price, allergens, veg_type, spice_level }) => ({
+                    id,
+                    name,
+                    price,
+                    allergens,
+                    veg_type,
+                    spice_level,
+                  }),
+                ) ?? [])
+            : [];
+        return {
+          scope: key ? digest(key).slice(0, 24) : undefined,
+          people,
+          menu,
+          restaurant: cart.restaurant?.name,
+          total: cart.total,
+          until: c.cart.until,
+          version: c.cart.version,
+        };
+      }),
     search: (input: Filter, detailed = false) =>
       run(async (c) =>
         (await browse(c, input)).map(({ dishes, ...r }) => ({
@@ -341,7 +575,14 @@ export function commerce(
         async (c) =>
           (await browse(c, input, input.restaurant_id))[0] ?? { dishes: [] },
       ),
-    view: () => run((c) => quote(c)),
+    view: (tighten?: Restrictions) =>
+      run(async (c) => {
+        if (tighten) {
+          c.rules = combine(c.rules, tighten);
+          await revise(c, c.rules);
+        }
+        return quote(c);
+      }),
     edit: (input: CartChange) => run((c) => change(c, input)),
     preview: (input: Restrictions) => run((c) => checkout(c, input)),
     place: (input: z.infer<typeof placement>) =>

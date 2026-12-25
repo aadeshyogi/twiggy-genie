@@ -1,3 +1,4 @@
+import { hindi, quantityEdit, acceptHindi, stopHindi } from "./hindi.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -7,12 +8,13 @@ import { actions, type Model } from "./model.ts";
 import { constrain, plan } from "./selection.ts";
 
 type State = {
+  dictated?: boolean;
   approval: string | null;
   orderId: string | null;
   history: unknown;
 };
 class ToolError extends Error {}
-const questions = {
+const englishQuestions = {
   dish: "What dish or cuisine would you like?",
   line: "Which cart item should I change?",
   quantity: "How many portions would you like?",
@@ -63,6 +65,17 @@ export async function runAgent(
   emit: (e: ChatEvent) => void,
   remember?: () => Promise<ChatCart | null>,
 ) {
+  const hi = hindi(message) || acceptHindi.test(message);
+  const questions = hi
+    ? {
+        dish: "Kaunsi dish ya cuisine chahiye?",
+        line: "Kaunsi dish badalni hai?",
+        quantity: "Kitni plates chahiye?",
+        restaurant: "Kaunsa restaurant?",
+        allergy: "Kis cheez se allergy hai?",
+        order: "Kaunsa order?",
+      }
+    : englishQuestions;
   const client = new Client({ name: "twiggy-agent", version: "1" });
   const signal = AbortSignal.timeout(40000);
   const usage: Usage[] = [];
@@ -115,7 +128,12 @@ export async function runAgent(
       reset = true;
       orderId = String(data.order_id);
       emit({ type: "order", id: orderId, status: "PLACED" });
-      say("Order placed. ₹" + snapshot.total + " · " + orderId);
+      say(
+        (hi ? "Order ho gaya. ₹" : "Order placed. ₹") +
+          snapshot.total +
+          " · " +
+          orderId,
+      );
       emit({ type: "cart", cart: cart.parse(await call("view_cart")) });
       return;
     }
@@ -134,11 +152,16 @@ export async function runAgent(
     });
     emit({ type: "approval", stage });
     say(
-      explanation +
-        describe(snapshot) +
-        (stage === 2
-          ? ". This exceeds ₹2,000. Confirm a second time with yes?"
-          : ". Place this order? Reply yes or no."),
+      hi
+        ? describe(snapshot) +
+            (stage === 2
+              ? ". ₹2,000 se zyada hai. Dobara confirm karein?"
+              : ". Order karein? Haan ya nahi?")
+        : explanation +
+            describe(snapshot) +
+            (stage === 2
+              ? ". This exceeds ₹2,000. Confirm a second time with yes?"
+              : ". Place this order? Reply yes or no."),
       "Awaiting approval " + stage,
     );
   }
@@ -158,10 +181,37 @@ export async function runAgent(
     }
   }
   async function decide() {
-    if (yes.test(message)) {
+    if (stopHindi.test(message))
+      return say("Theek hai, order nahi kiya. Cart waisa hi hai.");
+    if (
+      hi &&
+      /(?:\bagar\b|\bshayad\b|शायद|अगर|^haan.*\?|^हाँ.*\?|^(?:haan|han|हाँ|हां).*(?:lekin|but|if|par |नहीं|nahi|mat ))/i.test(
+        message,
+      )
+    )
+      return say(
+        "Order nahi kiya. Pehle apni shart bataiye, phir preview dekhiye.",
+      );
+    if (
+      hi &&
+      !acceptHindi.test(message) &&
+      /^(?:haan|han|हाँ|हां|theek hai|ठीक है|ji|जी)(?:[ ,?.!।]|$)/i.test(message)
+    )
+      return say(
+        "Order nahi kiya. Confirm karne ke liye preview ke baad sirf haan likhiye.",
+      );
+    if (yes.test(message) || acceptHindi.test(message)) {
+      if (state.dictated)
+        return say(
+          hi
+            ? "Voice se approval nahi le sakta. Naya preview dekhiye."
+            : "Dictation cannot approve an order. Review a fresh preview and use Confirm order.",
+        );
       if (!state.approval)
         return say(
-          "There is no current approval request. What would you like to preview?",
+          hi
+            ? "Pehle cart ka preview dekhiye."
+            : "There is no current approval request. What would you like to preview?",
         );
       return checkout(state.approval);
     }
@@ -183,7 +233,34 @@ export async function runAgent(
     }
     if (/^(?:please )?(?:clear|empty) (?:my |the )?cart[.!]?$/i.test(message))
       return edit("clear_cart", {});
-    const current = cart.parse(await call("view_cart"));
+    const parsed = constrain({ quantity: 1 }, message);
+    const tighten =
+      hi && parsed.allergens?.length
+        ? { allergens: parsed.allergens }
+        : undefined;
+    const current = cart.parse(
+      await call("view_cart", tighten ? { tighten } : {}),
+    );
+    const count = quantityEdit(message);
+    if (count !== undefined) {
+      if (current.lines.length !== 1)
+        return say(current.lines.length ? questions.line : questions.dish);
+      if (count < 1 || count > 99) return say("1 se 99 tak quantity bataiye.");
+      return edit("set_cart_quantity", {
+        dish_id: current.lines[0]!.id,
+        quantity: count,
+      });
+    }
+    if (
+      tighten &&
+      message.trim().split(/\s+/).length <= 3 &&
+      !/dikha|दिखा|add|order/i.test(message)
+    )
+      return say(
+        current.violations.length
+          ? "Cart mein conflict hai. Dish hataiye ya badaliye."
+          : tighten.allergens.join(", ") + " ke bina hi chunenge. Kya chahiye?",
+      );
     emit({ type: "cart", cart: current });
     if (/^add D\d{4}(?:, D\d{4}){0,24}$/.test(message)) {
       const [item, ...additional] = message
@@ -213,7 +290,7 @@ export async function runAgent(
         additional,
       });
     }
-    const { diet, allergens, budget } = constrain({ quantity: 1 }, message);
+    const { diet, allergens, budget } = parsed;
     const extra = { diet, allergens, budget };
     if (
       /^(?:make (?:it|that)|change it to|remove it|swap it)\b/i.test(message) &&
@@ -243,7 +320,9 @@ export async function runAgent(
       total: current.total,
       restaurant: current.restaurant?.name,
     };
-    stream("I’m checking your preferences. ");
+    stream(
+      hi ? "Aapki pasand dekh raha hoon. " : "I’m checking your preferences. ",
+    );
     const first = await model(context, signal, usage);
     const { name, args } = first;
     if (name === "clarify")
@@ -269,6 +348,10 @@ export async function runAgent(
           current.delivery.city +
           ". Please update your delivery location first.",
       );
+    if (hi && /badal|badle|jagah|बदल|जगह/i.test(message) && !f.replace) {
+      if (current.lines.length !== 1) return say(questions.line);
+      f.replace = current.lines[0]!.id;
+    }
     const p = plan(f, current, message);
     if (p.invalid)
       return say(current.lines.length ? questions.line : questions.dish);
@@ -313,6 +396,8 @@ export async function runAgent(
       "/5 · rated " +
       d.rating;
     if (!options.length) {
+      if (hi)
+        return say("In sharton mein koi dish nahi mili. Kuch aur try karein?");
       const reason =
         "No open match for " +
         p.count +
@@ -378,7 +463,10 @@ export async function runAgent(
         rules: p.rules,
         quantity: p.count,
       });
-      return say(available.map(summary).join("\n"));
+      return say(
+        (hi ? "Ye options aapke liye hain. " : "") +
+          available.map(summary).join("\n"),
+      );
     }
     const pick = await model(context, signal, usage, { call: first, options });
     if (pick.name !== "choose") throw Error("invalid_call");
@@ -458,15 +546,21 @@ export async function runAgent(
     emit({ type: "error", code });
     if (!response)
       say(
-        code === "invalid_confirmation"
-          ? "That preview is stale. Ask for a new preview."
-          : code === "budget_exceeded"
-            ? "That exceeds your budget. Would you like fewer portions?"
-            : code === "empty_cart"
-              ? questions.dish
-              : code === "cannot_cancel"
-                ? "It's too late to cancel this order."
-                : "I couldn't complete that request. Check your cart or order status before retrying.",
+        hi
+          ? code === "budget_exceeded"
+            ? "Budget se zyada ho gaya. Quantity kam karein?"
+            : code === "invalid_confirmation"
+              ? "Preview purana hai. Naya preview dekhiye."
+              : "Request poori nahi hui. Cart aur order status check karein."
+          : code === "invalid_confirmation"
+            ? "That preview is stale. Ask for a new preview."
+            : code === "budget_exceeded"
+              ? "That exceeds your budget. Would you like fewer portions?"
+              : code === "empty_cart"
+                ? questions.dish
+                : code === "cannot_cancel"
+                  ? "It's too late to cancel this order."
+                  : "I couldn't complete that request. Check your cart or order status before retrying.",
       );
   } finally {
     await client.close().catch(() => {});

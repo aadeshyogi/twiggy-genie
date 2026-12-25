@@ -29,7 +29,7 @@ const model: Model = async (context, _, usage, follow) => {
   if (!step) throw Error("private provider failure");
   return step;
 };
-async function resetLoopbackWindow(){
+async function resetLoopbackWindow() {
   // The phase 4 suite consumes the IPv6 loopback minute window in seconds.
   // Only reset this suite's test-database buckets, never application limits.
   await db.rateBucket.deleteMany({
@@ -367,4 +367,64 @@ test("owner-scoped history omits approvals, session keys and transient chunks", 
       })
     ).status,
   ).toBe(403);
+});
+test("Hinglish browsing and durable exclusions survive an incomplete plan", async () => {
+  await resetLoopbackWindow();
+  const s = await shopper();
+  expect((await s.send("peanut bilkul nahi")).text).toContain("peanut");
+  const result = await s.send("300 ke andar kuch spicy veg dikhao", find());
+  const choices = result.events.find((e) => e.type === "choices");
+  expect(choices?.dishes.length).toBeGreaterThan(0);
+  for (const d of choices!.dishes) {
+    expect(d.price).toBeLessThanOrEqual(300);
+    expect(d.spice_level).toBeGreaterThanOrEqual(4);
+    expect(d.allergens).not.toContain("peanut");
+  }
+  expect(result.preview).toBeUndefined();
+});
+test("Hindi quantity and consent require a separate unambiguous turn", async () => {
+  const s = await shopper();
+  expect((await s.send("isko do kar do")).text).toContain("Kaunsi");
+  await s.send("add D0001");
+  expect((await s.send("isko do kar do")).preview?.lines[0]?.quantity).toBe(2);
+  expect((await s.send("nahi order mat karo")).text).toContain("nahi kiya");
+  expect((await s.send("haan")).order).toBeUndefined();
+  for (const m of ["haan agar sasta hai", "शायद", "हाँ?"]) {
+    await s.send("preview");
+    expect((await s.send(m)).order).toBeUndefined();
+    expect((await s.send("हाँ")).order).toBeUndefined();
+  }
+  expect((await s.send("इसको तीन कर दो")).preview?.lines[0]?.quantity).toBe(3);
+  expect((await s.send("हाँ")).order?.status).toBe("PLACED");
+});
+test("dictated assent cannot consume a pending approval", async () => {
+  const s = await shopper();
+  await s.send("add D0001");
+  const r = await post(
+    "chat",
+    { ...s.ref(), message: "haan", dictated: true },
+    s.token,
+  );
+  const { events } = await r.json();
+  expect(events).toContainEqual(
+    expect.objectContaining({
+      type: "response",
+      text: expect.stringContaining("Voice"),
+    }),
+  );
+  expect(
+    events.some((e: ChatEvent) => e.type === "order" || e.type === "tool"),
+  ).toBe(false);
+});
+test("Hinglish substitution preserves portions and resolves a single item", async () => {
+  const s = await shopper({ city: "Delhi" });
+  const a = await s.send(
+    "chilli paneer",
+    find({ dish: "Chilli Paneer", restaurant: "Royal Point 3", quantity: 2 }),
+  );
+  const b = await s.send("isko badal kar kuch kam teekha do", find());
+  expect(b.preview?.lines[0]?.quantity).toBe(2);
+  expect(b.preview!.lines[0]!.spice_level).toBeLessThan(
+    a.preview!.lines[0]!.spice_level,
+  );
 });

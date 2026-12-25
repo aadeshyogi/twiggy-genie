@@ -269,10 +269,10 @@ const tools = [
   ),
   tool(
     "view_cart",
-    "Check items, delivery, violations and total in INR.",
-    z.strictObject({}),
+    "Check items, delivery, violations and total in INR. Only send tighten to explicitly save stricter cart restrictions.",
+    z.strictObject({ tighten: restrictions.optional() }),
     cart,
-    (s) => s.view(),
+    (s, a) => s.view(a.tighten),
   ),
   tool(
     "preview_order",

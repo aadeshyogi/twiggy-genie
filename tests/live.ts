@@ -64,24 +64,43 @@ try {
       done.usage,
     );
     assert(!events.some((e) => e.type === "error"));
+    if (message.includes("dikhao") || message.includes("दिखाओ")) {
+      const choices = events.find((e) => e.type === "choices");
+      assert(
+        choices?.dishes.length && done.usage.some((u) => u.status === 200),
+      );
+      assert(
+        choices.dishes.every(
+          (d) =>
+            d.price <= 300 &&
+            d.spice_level >= 4 &&
+            !d.allergens.includes("peanut"),
+        ),
+      );
+    }
     return events.find((e) => e.type === "preview")?.cart;
   }
-  const first = await send(
-    "Order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-  );
-  assert(
-    first &&
-      first.total <= 300 &&
-      first.eta_minutes <= 30 &&
-      first.lines[0]!.spice_level >= 4 &&
-      !first.lines[0]!.allergens.includes("peanut"),
-  );
-  await send("no");
-  await send("clear my cart");
-  const next = await send("Get me a masala dosa");
-  assert(next?.lines[0]?.name.includes("Dosa"));
-  assert.equal((await send("make it two"))?.lines[0]?.quantity, 2);
-  await send("no");
+  if (process.argv.includes("--hinglish")) {
+    await send("300 ke andar kuch spicy veg dikhao");
+    await send("३०० के अंदर कुछ तीखा वेज दिखाओ");
+  } else {
+    const first = await send(
+      "Order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    );
+    assert(
+      first &&
+        first.total <= 300 &&
+        first.eta_minutes <= 30 &&
+        first.lines[0]!.spice_level >= 4 &&
+        !first.lines[0]!.allergens.includes("peanut"),
+    );
+    await send("no");
+    await send("clear my cart");
+    const next = await send("Get me a masala dosa");
+    assert(next?.lines[0]?.name.includes("Dosa"));
+    assert.equal((await send("make it two"))?.lines[0]?.quantity, 2);
+    await send("no");
+  }
 } finally {
   server.close();
   await db.$disconnect();

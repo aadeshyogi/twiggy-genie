@@ -344,3 +344,109 @@ test("one late read reconstructs missed transitions through delivery", async () 
     ),
   ).toEqual([0, 30000, 60000, 90000, 120000]);
 });
+async function guest(token: string, name: string, rules = {}) {
+  const join = await request(server)
+    .post("/api/group/join")
+    .send({ token, name, rules })
+    .expect(200);
+  expect(join.text).not.toMatch(
+    /Home|delivery|userId|digest|address|restrictions|confirmation|history|profile|lat"|lng"/,
+  );
+  const cookie = String(join.headers["set-cookie"]).split(";")[0]!;
+  const post = (path: string, data: object) =>
+    request(server)
+      .post("/api/" + path)
+      .set("Cookie", cookie)
+      .set("origin", env.APP_ORIGIN)
+      .set("x-csrf", "1")
+      .send(data);
+  return {
+    post,
+    edit: (delta: number, id = "D0001") =>
+      post("group/items", { id, delta, scope: join.body.scope }),
+  };
+}
+test("group shares only contributions, serializes edits and invalidates both challenges", async () => {
+  const a = await client();
+  await a.add("D0001", 7).expect(200);
+  const { token } = (await a.post("group", { action: "open" }).expect(200))
+    .body;
+  const x = await guest(token, "X"),
+    y = await guest(token, "Y");
+  await x.edit(-1).expect(409);
+  const proof = await a.preview();
+  await Promise.all([x.edit(1).expect(200), y.edit(1).expect(200)]);
+  expect((await a.view()).body.lines[0].quantity).toBe(9);
+  await a.place(proof).expect(409);
+  const next = (await a.place(await a.preview()).expect(200)).body;
+  expect(next.stage).toBe(2);
+  await x
+    .post("orders/place", { confirmation_id: next.confirmation_id })
+    .expect(401);
+  await x.post("group", { action: "close" }).expect(401);
+  await x.edit(-1).expect(200);
+  await x.edit(-1).expect(409);
+  await a.place(next.confirmation_id).expect(409);
+  const final = (await a.place(await a.preview()).expect(200)).body;
+  expect((await a.place(final.confirmation_id).expect(200)).body.status).toBe(
+    "PLACED",
+  );
+  await y.edit(1).expect(409);
+});
+test("guest caps, host limits, revocation, expiry and link rotation", async () => {
+  const a = await client({ budget: 500 });
+  await a.add().expect(200);
+  const open = async () =>
+    (await a.post("group", { action: "open" }).expect(200)).body.token;
+  const token = await open();
+  const x = await guest(token, "X", { budget: 1 });
+  await x.edit(1).expect(409).expect({ error: "budget_exceeded" });
+  await a.post("group", { action: "close" }).expect(200);
+  await x.edit(1).expect(409);
+  await request(server)
+    .post("/api/group/join")
+    .send({ token, name: "New", rules: {} })
+    .expect(409);
+  await a.patch({ budget: 5000 });
+  const y = await guest(await open(), "Y", { budget: 1 });
+  await y.edit(1).expect(409).expect({ error: "personal_budget_exceeded" });
+  await db.cart.update({
+    where: { userId: a.userId },
+    data: { until: new Date(0) },
+  });
+  await y.edit(1).expect(409);
+  expect((await a.view()).body.total).toBe(343);
+});
+test("a guest cannot bypass personal allergy rules or impersonate another tab", async () => {
+  const a = await client();
+  await a.add().expect(200);
+  const { token } = (await a.post("group", { action: "open" })).body;
+  const x = await guest(token, "Sam", { allergens: ["gluten"] });
+  await x.edit(1, "D0003").expect(409).expect({ error: "restricted_item" });
+  await x
+    .post("group/items", { scope: "wrong", id: "D0001", delta: 1 })
+    .expect(409);
+  expect((await a.view()).body.total).toBe(343);
+});
+test("clocked picks honor host restrictions, budget remaining and usual", async () => {
+  const a = await client({ diet: "veg", budget: 500, allergens: ["peanut"] });
+  const { commerce } = await import("../apps/server/commerce.ts");
+  const s = commerce(db, a.userId, () => new Date("2026-12-25T02:00:00Z"));
+  const first = await s.picks(null);
+  expect(first.title).toBe("Breakfast");
+  expect(first.dishes).toHaveLength(3);
+  for (const d of first.dishes) {
+    expect(d.price).toBeLessThanOrEqual(500);
+    expect(d.allergens).not.toContain("peanut");
+  }
+  const d = first.dishes[0]!;
+  await a.add(d.id, 1, d.restaurant_id).expect(200);
+  const usual = (await a.view()).body;
+  expect(
+    (await s.picks(null)).dishes.every(
+      (x) => x.price <= 500 - d.price && x.restaurant_id === d.restaurant_id,
+    ),
+  ).toBe(true);
+  await a.post("cart", { action: "clear" }).expect(200);
+  expect((await s.picks(usual)).dishes[0]?.reason).toBe("From your usual");
+});
