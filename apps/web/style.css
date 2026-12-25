@@ -624,3 +624,133 @@ li {
     margin-left: auto;
   }
 }
+.voice,
+.guest .row,
+.people .row,
+.picks .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.voice {
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.voice button,
+.voice select {
+  font-size: 13px;
+  padding: 8px;
+  gap: 5px;
+}
+.voice strong,
+.voice button:hover,
+.sharing button,
+.picks summary {
+  color: var(--accent);
+}
+.voice input,
+.guest input:not([type="checkbox"]),
+.guest select {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  width: 100%;
+  background: white;
+}
+.voice input {
+  flex: 1;
+  min-width: 100px;
+}
+.voice select {
+  width: auto;
+  border: none;
+  color: var(--muted);
+}
+.voice {
+  margin-bottom: 4px;
+}
+.voice [role="status"] {
+  width: 100%;
+}
+.picks .usual {
+  margin: 6px 0;
+}
+.picks .row {
+  font-size: 15px;
+}
+.guest article.row {
+  border: 1px solid var(--line);
+  padding: 12px;
+}
+.guest article .usual {
+  margin: 0;
+}
+.sharing .people section {
+  margin: 6px 0;
+  padding: 4px;
+}
+.sharing .people .row {
+  font-size: 13px;
+}
+.sharing,
+.picks,
+.people section,
+.guest form {
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 12px;
+  text-align: left;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.sharing {
+  font-size: 14px;
+  padding: 6px 12px;
+}
+.sharing button {
+  padding: 8px;
+}
+.picks summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.picks .row {
+  margin-top: 12px;
+}
+.guest {
+  max-width: 580px;
+  margin: auto;
+  padding: 26px 18px 60px;
+  overflow-wrap: anywhere;
+}
+.guest h1,
+.guest h2 {
+  margin: 24px 0 10px;
+}
+.guest form {
+  padding: 20px;
+}
+.guest label {
+  display: block;
+  margin: 10px 0;
+}
+.guest fieldset label {
+  display: flex;
+}
+.guest article {
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.guest .notice {
+  position: sticky;
+  top: 0;
+  background: var(--warm);
+  padding: 12px;
+  color: var(--accent);
+}
+.guest .pair > * {
+  min-width: 0;
+  flex: 1;
+}

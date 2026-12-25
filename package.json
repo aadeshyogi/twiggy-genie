@@ -36,6 +36,7 @@
     "typecheck": "tsc",
     "lint": "eslint apps packages prisma tests",
     "test": "vitest run",
+    "test:bonus": "node tests/browser.ts --bonus",
     "test:browser":"node tests/browser.ts",
     "test:browser:live":"node --env-file=.env tests/browser.ts --live",
     "audit:data": "python planning/audit.py"

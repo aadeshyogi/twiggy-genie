@@ -39,7 +39,7 @@ async function shot(p: Page, name: string) {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
-  await p.screenshot({ path: "docs/phase5/" + name + ".png" });
+  await p.screenshot({ path: ".local/phase6-regression/" + name + ".png" });
 }
 async function chat(p: Page, s: string) {
   await p.getByLabel("Message Genie").fill(s);
@@ -82,7 +82,131 @@ try {
     p.on("pageerror", (e) => console.log(e.name));
     const user = email();
     await signup(p, user);
-    if (live) {
+    if (process.argv.includes("--bonus")) {
+      const evidence = async (page: Page, name: string) => {
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        await page.screenshot({ path: "docs/phase6/" + name + ".png" });
+      };
+      await p.addInitScript(() => {
+        class Mock {
+          onresult?: (e: unknown) => void;
+          onend?: () => void;
+          onerror?: (e: unknown) => void;
+          start() {
+            if (sessionStorage.getItem("deny"))
+              this.onerror?.({ error: "not-allowed" });
+          }
+          abort() {}
+          stop() {
+            this.onresult?.({ results: [[{ transcript: "isko do kar do" }]] });
+            this.onend?.();
+          }
+        }
+        Object.defineProperty(window, "SpeechRecognition", {
+          value: sessionStorage.getItem("off") ? undefined : Mock,
+        });
+        Object.defineProperty(window, "webkitSpeechRecognition", {
+          value: undefined,
+        });
+        Object.defineProperty(window, "speechSynthesis", {
+          value: {
+            speak: () => sessionStorage.setItem("spoken", "yes"),
+            cancel: () => sessionStorage.removeItem("spoken"),
+          },
+        });
+      });
+      await p.reload();
+      await p.locator(".picks summary").click();
+      await expect(p.locator(".picks .row").first()).toContainText("min");
+      await evidence(p, "picks");
+      await p.locator(".picks button").first().click();
+      await expect(button(p, "Review order")).toBeVisible();
+      await button(p, "Clear").click();
+      await expect(p.locator("aside .empty")).toBeVisible();
+      await p.getByLabel("Speech language").selectOption("hi-IN");
+      await button(p, "Dictate").click();
+      await button(p, "Cancel").click();
+      await button(p, "Dictate").click();
+      await button(p, "Stop").click();
+      await expect(p.getByLabel("Edit transcript")).toHaveValue(
+        "isko do kar do",
+      );
+      await evidence(p, "dictation");
+      await p.getByLabel("Edit transcript").fill("edited");
+      await button(p, "Use text").click();
+      await expect(p.getByLabel("Message Genie")).toHaveValue("edited");
+      await p.evaluate(() => sessionStorage.setItem("deny", "1"));
+      await button(p, "Dictate").click();
+      await expect(p.getByText(/Microphone blocked/)).toBeVisible();
+      await p.evaluate(() => sessionStorage.setItem("off", "1"));
+      await p.reload();
+      await expect(p.getByText(/Mic unavailable/)).toBeVisible();
+      console.log("PASS speech mock");
+      await chat(p, "add D0001");
+      await button(p, "Read aloud").click();
+      assert(await p.evaluate(() => sessionStorage.getItem("spoken")));
+      await button(p, "Stop reading").click();
+      await p.evaluate(() => {
+        let clipboard = "";
+        Object.defineProperty(navigator, "clipboard", {
+          value: {
+            writeText: async (s: string) => {
+              clipboard = s;
+            },
+            readText: async () => clipboard,
+          },
+        });
+      });
+      await button(p, "Start group order").click();
+      await button(p, "Copy invite").click();
+      await expect(p.getByText("Invite copied").first()).toBeVisible();
+      const url = await p.evaluate(() => navigator.clipboard.readText());
+      const join = async (name: string) => {
+        const guest = await browser.newPage({
+          viewport: { width: 390, height: 844 },
+        });
+        guest.setDefaultTimeout(10000);
+        await guest.goto(url);
+        await guest.getByLabel("Display name").fill(name);
+        if (name === "Mira") await evidence(guest, "join");
+        await button(guest, "Join order").click();
+        await expect(guest.locator("article").first()).toBeVisible();
+        return guest;
+      };
+      const a = await join("Mira"),
+        b = await join("Dev");
+      await Promise.all(
+        [a, b].map((g) => g.locator("article button").first().click()),
+      );
+      await expect(p.locator("aside .people")).toContainText("Mira · ₹343");
+      await expect(p.locator("aside .people")).toContainText("Dev · ₹343");
+      await expect(button(p, "Confirm order")).toHaveCount(0);
+      const denied = await a
+        .context()
+        .request.post(base + "/api/orders/preview", {
+          headers: { origin: base, "x-csrf": "1" },
+          data: {},
+        });
+      assert.equal(denied.status(), 401);
+      await a.reload();
+      await expect(a.locator(".people")).toContainText("Dev · ₹343");
+      await evidence(a, "guest");
+      await evidence(p, "host");
+      await button(p, "End sharing").click();
+      await expect(a.getByText("Sharing ended")).toBeVisible();
+      await b.goto(url);
+      await b.getByLabel("Display name").fill("Test");
+      await button(b, "Join order").click();
+      await expect(b.getByText("Sharing ended")).toBeVisible();
+      await button(p, "Review order").click();
+      await button(p, "Confirm order").click();
+      await expect(p.locator("aside .empty")).toBeVisible();
+      console.log("PASS shared cart");
+    } else if (live) {
       const events = await chat(p, "Suggest three vegetarian dosas under ₹400");
       assert(
         events.some(
@@ -170,12 +294,10 @@ try {
       await p.clock.install();
       await p.clock.fastForward(301000);
       await expect(button(p, "Expired · Refresh preview")).toBeVisible();
-      await p
-        .context()
-        .request.post(base + "/api/logout", {
-          headers: { origin: base, "x-csrf": "1" },
-          data: {},
-        });
+      await p.context().request.post(base + "/api/logout", {
+        headers: { origin: base, "x-csrf": "1" },
+        data: {},
+      });
       await expect(p.getByText(/Session expired/)).toBeVisible({
         timeout: 7000,
       });

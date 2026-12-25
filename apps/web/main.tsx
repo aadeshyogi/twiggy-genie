@@ -1,3 +1,5 @@
+import { Voice } from "./voice.tsx";
+import { Guest, Host, Picks } from "./shared.tsx";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -51,7 +53,12 @@ type Thread = {
   pending: boolean;
   busy: boolean;
 };
-type History = { userId: string; threads: Thread[]; usual: ChatCart | null };
+type History = {
+  cartVersion: number;
+  userId: string;
+  threads: Thread[];
+  usual: ChatCart | null;
+};
 type Restaurant = {
   id: string;
   name: string;
@@ -104,6 +111,9 @@ function caption({ message, events }: Turn) {
   return names?.length ? "Add " + names.join(", ") : "Add selected dishes";
 }
 function App() {
+  const [invite, link] = useState("");
+  const [revision, bump] = useState(0);
+  const [dictated, voice] = useState(false);
   const [history, setHistory] = useState<History>(),
     [profile, setProfile] = useState<ProfileInput>(),
     [cart, setCart] = useState<ChatCart>(),
@@ -123,6 +133,7 @@ function App() {
   const bottom = useRef<HTMLDivElement>(null);
   const thread = history?.threads.find((t) => t.id === id);
   function switchTo(next: string) {
+    voice(false);
     select(next);
     sessionStorage.setItem("thread:" + owner, next);
     show("");
@@ -130,6 +141,7 @@ function App() {
     fail("");
   }
   function reset(msg = "") {
+    link("");
     connect(false);
     owner = "";
     setHistory(undefined);
@@ -213,6 +225,25 @@ function App() {
     const stream = new EventSource(
       "/api/orders/events?owner=" + history.userId,
     );
+    stream.addEventListener("basket", (e) => {
+      if (history.userId !== owner) return;
+      if (Number(e.data) > history.cartVersion)
+        setHistory((h) =>
+          h && h.userId === owner && Number(e.data) > h.cartVersion
+            ? {
+                ...h,
+                cartVersion: Number(e.data),
+                threads: h.threads.map((t) => ({ ...t, pending: false })),
+              }
+            : h,
+        );
+      bump((v) => v + 1);
+      read<ChatCart>("cart")
+        .then((c) => {
+          if (history.userId === owner) setCart(c);
+        })
+        .catch(() => {});
+    });
     stream.onmessage = (e) => {
       if (history.userId !== owner) return;
       setOrders(JSON.parse(e.data));
@@ -240,17 +271,19 @@ function App() {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [thread, pending]);
   const locked = busy || !online || thread?.busy;
-  function send(message: string) {
+  function send(message: string, fromVoice = false) {
     if (locked || !message.trim()) return;
     const events: ChatEvent[] = [];
     show("");
     write("");
+    voice(false);
     render({ message, events });
     void work(async () => {
       const r = await request(
         "chat",
         {
           message,
+          dictated: fromVoice,
           ...(thread
             ? { conversation: thread.id, revision: thread.revision }
             : {}),
@@ -447,6 +480,7 @@ function App() {
       {cart.lines.length ? (
         <>
           <h3>{cart.restaurant?.name}</h3>
+          <Host read={read} revision={revision} url={invite} link={link} />
           {cart.lines.map((l) => {
             const change = (quantity: number) =>
               edit(
@@ -551,6 +585,11 @@ function App() {
                   What are you <em>craving?</em>
                 </h1>
                 <p>I’ll find something that fits your taste and budget.</p>
+                <Picks
+                  key={JSON.stringify([revision, profile])}
+                  read={read}
+                  add={edit}
+                />
                 {usual && (
                   <button className="usual" onClick={() => send("my usual")}>
                     <Sparkles />
@@ -599,6 +638,19 @@ function App() {
                         ))}
                       </details>
                     )}
+                    {response &&
+                      (choices || preview) &&
+                      /^(Ye options|.*Order karein|.*Dobara confirm)/.test(
+                        response.text,
+                      ) && (
+                        <p>
+                          {choices
+                            ? "Ye options aapke liye hain."
+                            : approval?.stage === 2
+                              ? "Dobara confirm karein?"
+                              : "Order karein? Haan ya nahi?"}
+                        </p>
+                      )}
                     {!response ? (
                       <p>
                         {events
@@ -682,11 +734,28 @@ function App() {
           </div>
         </div>
         <div className="dock">
+          <Voice
+            key={id}
+            reply={
+              turns.at(-1)?.events.find((e) => e.type === "response")?.text
+            }
+            write={(s) => {
+              write(s);
+              voice(true);
+            }}
+            disabled={!!locked || !!sheet}
+          />
+          {dictated && thread?.pending && (
+            <small>
+              Use Confirm order for approval. Review dictated edits before
+              sending.
+            </small>
+          )}
           {!live && <small role="status">Connecting to order updates…</small>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              send(draft);
+              send(draft, dictated);
             }}
           >
             <input
@@ -694,7 +763,10 @@ function App() {
               placeholder="Ask Genie for a meal…"
               maxLength={1500}
               value={draft}
-              onChange={(e) => write(e.target.value)}
+              onChange={(e) => {
+                write(e.target.value);
+                if (!e.target.value) voice(false);
+              }}
             />
             <button
               className="primary"
@@ -801,4 +873,12 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+// Opening a second invitation in the same tab only changes the fragment.
+window.addEventListener("hashchange", () => location.reload());
+createRoot(document.getElementById("root")!).render(
+  location.hash.startsWith("#join=") || location.hash === "#group" ? (
+    <Guest read={read} />
+  ) : (
+    <App />
+  ),
+);
