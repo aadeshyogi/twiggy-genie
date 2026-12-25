@@ -44,3 +44,7 @@ Codex reviewed privacy and hosting terms, published the original Git history wit
 ## Phase 8B free deployment follow-up
 
 Codex implemented and tested lifecycle scheduling, checked official provider limits, inspected Free tier indicators and provisioned Neon Free PostgreSQL 17 in Singapore. Human review pending. No production AI inference or paid upgrade in this follow-up.
+
+## Phase 8B production follow-up
+
+Codex assisted with session initialization, multilingual basket recall, transaction diagnostics, release tests, CLI deployment checks and evidence summaries. The owner handled private Gemini key replacement and browser confirmation. The application uses Gemini. Explicit reorder paths use deterministic intent matching and authenticated commerce tools. No historical evaluation artifacts were overwritten.

@@ -4,17 +4,17 @@
 
 | Capability | Status |
 | --- | --- |
-| Phase 8B | Public source, Docker build and idle scheduler verified. Neon Free PostgreSQL 17 provisioned in Singapore. Hosted app and MCP pending. |
+| Phase 8B | Public source, Docker build and idle scheduler verified. Neon Free PostgreSQL 17 provisioned in Singapore. [Live demo](https://twiggyserver-production-5116d079.up.railway.app) · [Streamable HTTP MCP](https://twiggyserver-production-5116d079.up.railway.app/mcp). Sleeping trial, availability may vary. |
 | M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Implemented and tested locally |
 | React / Vite | Responsive Genie chat, profile, cart, previews and timeline |
 | M2 REST commerce and M5 server guardrails | Implemented and tested locally |
-| M3 authenticated MCP, all eight required tools and four edits | Local SDK and Inspector verification |
+| M3 authenticated MCP, all eight required tools and four edits | Local and hosted SDK and Inspector checks passed |
 | M4 Gemini agent and streaming chat API | Live Gemini smoke and local PostgreSQL integration passed |
 | G1–G3 | Incremental NDJSON, order-derived usuals and SSE order updates |
 | Phase 6 | Dictation and playback, Hinglish, shared cart and IST meal picks. [Demo and verification](docs/phase6.md) |
 | Phase 7 scored evaluation | 32/40 live. [Results and limitations](docs/phase7.md) |
 | Phase 8A local release audit | [34/40 live, 0 observed violations. Checks and open gates](docs/release-audit.md) |
-| GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
+| GitHub Actions, Docker, Railway | Actions passed and Railway deployed 1396d33. See the hosting log for remaining checks. |
 
 ## Run locally
 
@@ -55,7 +55,7 @@ With the same disposable database setup, run `npm run test:bonus` and separately
 ## Evaluator
 
 ```sh
-export BASE_URL=http://localhost:3000  # replace with verified HTTPS origin when hosted
+export BASE_URL=https://twiggyserver-production-5116d079.up.railway.app
 TOKEN=$(curl -fsS "$BASE_URL/api/eval/token" -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).token")
 curl -sS "$BASE_URL/api/profile" -H "Authorization: Bearer $TOKEN"
 ```
@@ -98,7 +98,7 @@ See [local results](planning/PROGRESS.md), [architecture](ARCHITECTURE.md) and [
 
 ## Deployment prerequisites
 
-Deploy the main commit that passed Actions. Use NODE_ENV=production, SESSION_SECONDS=86400 and GEMINI_MODEL=gemini-3.1-flash-lite. Store GEMINI_API_KEY only in private runtime variables. Connect Railway to the repository and use the Neon Free database. For one replica, start with a TLS direct Neon URL and append &connection_limit=4&connect_timeout=15&pool_timeout=15 to its existing query string. This uses Prisma’s bounded pool and supports migrations. Check the Free tier and absence of billing before connecting Gemini. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. No live deployment yet.
+Deploy the main commit that passed Actions. Use NODE_ENV=production, SESSION_SECONDS=86400 and GEMINI_MODEL=gemini-3.1-flash-lite. Store GEMINI_API_KEY only in private runtime variables. Connect Railway to the repository and use the Neon Free database. For one replica, start with a TLS direct Neon URL and append &connection_limit=4&connect_timeout=15&pool_timeout=15 to its existing query string. This uses Prisma’s bounded pool and supports migrations. Check the Free tier and absence of billing before connecting Gemini. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. The Singapore service uses one trusted hop. See [hosted evidence](docs/phase8b.md) for the release command and recovery.
 
 ## Commerce HTTP API
 
@@ -224,4 +224,4 @@ For the independent adversarial suite point TEST_DATABASE_URL at another migrate
 
 [Release audit and Phase 8B prerequisites](docs/release-audit.md) · [Independent scores](docs/eval/release8a.scores.json)
 
-The new Gemini run completed 34/40 with zero observed violations, up from 32/40. Median latency was 1.545 s and p95 was 12.589 s. Six misses remain, including two inconsistent requests and four unavailable matches. Run `npm run eval:report -- release8a` for the recorded scores. Use a new label and an isolated evaluation schema for a fresh run. Docker and hosted verification remain open.
+The new Gemini run completed 34/40 with zero observed violations, up from 32/40. Median latency was 1.545 s and p95 was 12.589 s. Six misses remain, including two inconsistent requests and four unavailable matches. Run `npm run eval:report -- release8a` for the recorded scores. Use a new label and an isolated evaluation schema for a fresh run. Hosted verification is tracked separately in the hosting log.

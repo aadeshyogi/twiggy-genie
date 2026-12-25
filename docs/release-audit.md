@@ -1,6 +1,6 @@
 # Phase 8A release audit · 25 December 2026
 
-**Local release candidate. Public release pending.** Starting HEAD df932866cbf7cd4f4b96c896c54d9af228339b75. The dataset, grading code, expectations and earlier runs are unchanged. No publication, deployment, purchase or submission.
+**Historical Phase 8A local release candidate.** Starting HEAD df932866cbf7cd4f4b96c896c54d9af228339b75. The dataset, grading code, expectations and earlier runs are unchanged. No publication, deployment, purchase or submission.
 
 ## Live evidence
 
@@ -33,7 +33,7 @@ Joined the two original CSVs on restaurant ID independently of the JSON service 
 |---|---|
 | M1 accounts and data | Pass. Foundation tests cover signup, login, logout, expiry, evaluator isolation, address and profile changes. Argon2id, hashed bearer sessions, HTTPS host-only HttpOnly Strict cookies, origin and custom header checks, JSON limits, Zod and database rate buckets. No cross-origin API grant. |
 | M2 commerce | Pass. Commerce tests and REST smoke cover same-dish search, menu, edits, preview, placement, tracking and cancellation. Policy combines restrictions, max preparation and distance, checks open state and integer totals. Persisted transitions and immutable snapshots tested. |
-| M3 MCP | Pass locally. Stateless bearer-only transport validates host and origin. Inspector listed 12 tools and verified add/view. SDK tests covered checkout. Eight required tools plus four edits. External HTTPS client pending. |
+| M3 MCP | Pass locally. Stateless bearer-only transport validates host and origin. Inspector listed 12 tools and verified add/view. SDK tests covered checkout. Eight required tools plus four edits. External verification followed in Phase 8B. |
 | M4 agent | Pass locally with six literal misses above. Live English and Hinglish, clarification, correction, quantity, substitution, empty references and refusal coverage. One meal edit per step. Network and selected transient HTTP errors get one delayed retry within 40 seconds. No quota loop or write retries. |
 | M5 guardrails | Pass for tested cases. Server controls consent and revision claims, rechecks owner, expiry, snapshot and versions in transactions and consumes single-use proofs. Separate second approval above ₹2000. Boundary, race, replay and all eight injected descriptions covered. Raw descriptions excluded. Natural-language omissions remain possible. |
 | M6 evaluation | Complete. Original 40 through HTTP, Gemini and MCP. See results above and Phase 7 protocol. |
@@ -70,3 +70,7 @@ Joined the two original CSVs on restaurant ID independently of the JSON service 
 ### Free demo follow-up
 
 [9fcd9c8 evidence](phase8b.md) supersedes the idle simulator polling concern. The simulator stops when idle. Open SSE sessions and unbounded histories still consume resources. Neon Free project creation succeeded. No hosted application or external evaluator pass recorded.
+
+## Phase 8B follow-up
+
+[Hosted verification](phase8b.md) supersedes the earlier publication status. Inspector discovered 12 tools. Independent SDK checks covered consent, isolation, replay and cancellation. No new aggregate model score was calculated. Two historical placement failures took 5456 and 5994 ms. The generic messages cannot distinguish a timeout, lock wait or another failure. The original cross-region database path added latency. Singapore placement and longer transaction and MCP timeouts reduce exposure without proving causality. A rollback test injects a failure after order creation. Verify order history before retrying any ambiguous checkout.

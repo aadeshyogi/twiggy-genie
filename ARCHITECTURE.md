@@ -92,3 +92,11 @@ The single image serves the built UI, REST, Gemini chat and MCP. The server crea
 At 9fcd9c8 the simulator scans unfinished rows once on startup and wakes after successful placement or cancellation commits on the same Prisma client. One unreferenced timer targets the nearest 30-second stage boundary. Commits during a scan trigger a fresh scan. Transient failures back off to one minute. Tracking locks each order and derives all missed events from its original creation time. No simulator timer remains after the final terminal state. Run one replica. Out-of-process writes do not notify this scheduler.
 
 Connected SSE clients still check session validity and refresh cart and order state every two seconds. Reconnect reads persisted history. Long histories increase per-stream memory and database cost. Keep a small shared Prisma pool, monitor RSS against 512 MB and check actual outbound inactivity. Use /ready at deployment and /health for process diagnostics. Do not schedule synthetic traffic to prevent sleep.
+
+## Production session and order recovery
+
+The React shell waits for session initialization before rendering sign-in. Transport errors offer retry. A rejected session returns to sign-in. The service runs one Docker replica in Singapore alongside a separate Neon project. Runtime Prisma defaults on Neon are four connections, 15 seconds to connect and 15 seconds for a pool slot. Explicit URL settings take precedence.
+
+For explicit repeat requests, rank non-cancelled baskets by frequency with recency breaking ties, or by recency alone for last-order requests. Compare complete baskets with current menu availability, prices, city and restrictions. The authenticated MCP cart operation checks the chosen lines again atomically. A fresh preview must be approved, including the second gate above ₹2,000. No prior approval is inherited.
+
+The commerce write transaction waits up to three seconds for acquisition and allows ten seconds for execution. Model and HTTP calls stay outside it. Failed mutations are never automatically replayed. Correlate failures with the server-generated request ID, operation, elapsed milliseconds and category. Do not log request bodies, raw exception details or authorization headers.

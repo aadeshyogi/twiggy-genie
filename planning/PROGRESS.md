@@ -85,3 +85,7 @@ Previous HEAD 1da0528dc813015e0247c18d793fdc9844403e49. Reviewed history and scr
 ### Phase 8B continued from 8ccd7d9
 
 Pushed 9fcd9c8. Actions 51768784535 passed. Local npm run generate, audit:data, migrate, seed twice, lint, typecheck, npm test (96 passed), test:adversarial (64 overlapping) and build passed. [Free account and quota evidence](../docs/phase8b.md). Neon Free project created. Next verify Railway eligibility, connect private variables, run migrations and seed, check hosted UI, external MCP, persistence and cold starts. Incomplete.
+
+## Phase 8B hosted follow-up
+
+Continued from 4e6e780. Published 1396d33 with refresh initialization, multilingual reorder support, sanitized diagnostics and independent hosted MCP tests. Follow-up checks cover eligible historical baskets after preference changes. See [evidence and unresolved gates](../docs/phase8b.md). Phase 8B remains open. No competition submission or authorship declaration.
