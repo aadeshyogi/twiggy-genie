@@ -81,3 +81,7 @@ Passed npm ci, generate, audit:data, migrate twice, seed twice, lint, typecheck,
 ## Phase 8B · 25 December 2026 · incomplete
 
 Previous HEAD 1da0528dc813015e0247c18d793fdc9844403e49. Reviewed history and screenshots, created public aadeshyogi/twiggy-genie and ran git push -u origin main. Anonymous GitHub GET and main SHA verified. Actions 51766298846 passed including npm test and docker build. Documentation only. [Evidence and recovery](../docs/phase8b.md). Next verify free workspace access and quota, deploy only without charges, then run public smoke and external Inspector. No submission. Human review and five-date eligibility unresolved.
+
+### Phase 8B continued from 8ccd7d9
+
+Pushed 9fcd9c8. Actions 51768784535 passed. Local npm run generate, audit:data, migrate, seed twice, lint, typecheck, npm test (96 passed), test:adversarial (64 overlapping) and build passed. [Free account and quota evidence](../docs/phase8b.md). Neon Free project created. Next verify Railway eligibility, connect private variables, run migrations and seed, check hosted UI, external MCP, persistence and cold starts. Incomplete.

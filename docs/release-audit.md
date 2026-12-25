@@ -66,3 +66,7 @@ Joined the two original CSVs on restaurant ID independently of the JSON service 
 ## Phase 8B · public source
 
 [Publication and hosted build evidence](phase8b.md). Anonymous access and Actions passed at 1da0528. Production deployment, remote evaluator and availability remain open.
+
+### Free demo follow-up
+
+[9fcd9c8 evidence](phase8b.md) supersedes the idle simulator polling concern. The simulator stops when idle. Open SSE sessions and unbounded histories still consume resources. Neon Free project creation succeeded. No hosted application or external evaluator pass recorded.

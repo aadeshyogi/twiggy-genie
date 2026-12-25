@@ -4,7 +4,7 @@
 
 | Capability | Status |
 | --- | --- |
-| Phase 8B | Public source and Docker build verified. Hosted app and MCP pending. |
+| Phase 8B | Public source, Docker build and idle scheduler verified. Neon Free PostgreSQL 17 provisioned in Singapore. Hosted app and MCP pending. |
 | M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Implemented and tested locally |
 | React / Vite | Responsive Genie chat, profile, cart, previews and timeline |
 | M2 REST commerce and M5 server guardrails | Implemented and tested locally |
@@ -98,7 +98,7 @@ See [local results](planning/PROGRESS.md), [architecture](ARCHITECTURE.md) and [
 
 ## Deployment prerequisites
 
-Deploy the main commit that passed Actions. Use NODE_ENV=production, SESSION_SECONDS=86400 and GEMINI_MODEL=gemini-3.1-flash-lite. Store GEMINI_API_KEY only in private runtime variables. Connect Railway to the repository with persistent PostgreSQL. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. No live deployment yet.
+Deploy the main commit that passed Actions. Use NODE_ENV=production, SESSION_SECONDS=86400 and GEMINI_MODEL=gemini-3.1-flash-lite. Store GEMINI_API_KEY only in private runtime variables. Connect Railway to the repository and use the Neon Free database. For one replica, start with a TLS direct Neon URL and append &connection_limit=4&connect_timeout=15&pool_timeout=15 to its existing query string. This uses Prisma’s bounded pool and supports migrations. Check the Free tier and absence of billing before connecting Gemini. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. No live deployment yet.
 
 ## Commerce HTTP API
 

@@ -40,3 +40,7 @@ Codex reviewed the existing design, CSV eligibility, release configuration and s
 ## Phase 8B
 
 Codex reviewed privacy and hosting terms, published the original Git history with owner approval, checked anonymous access and inspected Actions. Codex drafted the deployment notes and evaluator example changes. Human review of these changes is pending. No competition declaration made.
+
+## Phase 8B free deployment follow-up
+
+Codex implemented and tested lifecycle scheduling, checked official provider limits, inspected Free tier indicators and provisioned Neon Free PostgreSQL 17 in Singapore. Human review pending. No production AI inference or paid upgrade in this follow-up.
