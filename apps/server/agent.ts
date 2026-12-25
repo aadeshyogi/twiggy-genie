@@ -311,6 +311,12 @@ export async function runAgent(
       )
     )
       return checkout();
+    if (
+      /^(?:(?:get|give|show|order|suggest) (?:me )?)?(?:something|anything|food)(?: (?:nice|good|tasty|delicious|yummy))?[.!?]*$/i.test(
+        message.trim(),
+      )
+    )
+      return say(questions.dish);
     const context = {
       message,
       history: state.history,
@@ -341,13 +347,13 @@ export async function runAgent(
       );
     }
     if (name !== "find") throw Error("invalid_call");
-    if (
-      /^(?:(?:get|give|show|order|suggest) (?:me )?)?(?:something|anything|food)(?: (?:nice|good|tasty|delicious|yummy))?[.!?]*$/i.test(
-        message.trim(),
-      )
-    )
-      return say(questions.dish);
-    const f = constrain(actions.find.parse(args), message);
+    const f = constrain(
+      actions.find.parse(args),
+      message,
+      Array.isArray(state.history) &&
+        !state.history.length &&
+        !current.lines.length,
+    );
     if (f.city && f.city !== current.delivery.city)
       return say(
         "Your delivery city is " +
@@ -415,17 +421,22 @@ export async function runAgent(
           ? " A requested ingredient conflicts with your exclusions."
           : "");
       if (f.restaurant) return say(reason + " " + questions.restaurant);
-      const alternatives = p.rank(
-        (
-          await call("search_restaurants", {
-            ...p.filters,
-            detailed: true,
-            dish: undefined,
-            cuisine: undefined,
-          })
-        ).restaurants,
-        true,
-      );
+      const alternatives =
+        !p.filters.dish && !p.filters.cuisine
+          ? conflict
+            ? p.rank(result.restaurants, true)
+            : []
+          : p.rank(
+              (
+                await call("search_restaurants", {
+                  ...p.filters,
+                  detailed: true,
+                  dish: undefined,
+                  cuisine: undefined,
+                })
+              ).restaurants,
+              true,
+            );
       return say(
         reason +
           (alternatives.length

@@ -44,7 +44,7 @@ export function requestedConflict(message: string, excluded: string[] = []) {
   );
 }
 // Keep clear numeric bounds and common exclusions even if omitted by the planner.
-export function constrain(f: Find, message: string) {
+export function constrain(f: Find, message: string, standalone = false) {
   const text = normalize(message).replace(/(\d),(?=\d{3})/g, "$1");
   const cap = text.match(
     /(?:under|below|within|budget(?: of)?|up to|max(?:imum)?)\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*(?:min|hour))/,
@@ -56,6 +56,23 @@ export function constrain(f: Find, message: string) {
     )
   )
     delete f.dish;
+  // Only discard inferred names when every word is accounted for.
+  if (
+    standalone &&
+    /\b(breakfast|lunch|dinner|meal)\b/.test(text) &&
+    !text
+      .replace(
+        /\b(?:without|avoid|no)\s+(?:dairy|gluten|soy|egg|peanuts?|tree nuts?|shellfish)\b/g,
+        "",
+      )
+      .replace(
+        /\b(?:a|an|the|get|me|please|order|light|veg|vegetarian|jain|breakfast|lunch|dinner|meal|under|within|below|inr|rs|minutes?|mins?)\b|[₹\d\s,.!?]/g,
+        "",
+      )
+  ) {
+    delete f.dish;
+    delete f.cuisine;
+  }
   if (cap) f.budget = Math.min(f.budget ?? Infinity, Number(cap[1]));
   if (/dikha[oiy]|दिखा|बताओ|batao/i.test(message)) f.suggest = true;
   const eta = text.match(/(\d+)\s*min/);
@@ -139,12 +156,20 @@ export function plan(f: Find, cart: ChatCart, message: string) {
               light && /salad|idli|upma|sprout|khichdi|chaat/i.test(d.name)
                 ? 3
                 : 0;
+            const mealPenalty =
+              /\b(lunch|dinner)\b/i.test(message) && r.cuisine === "Desserts"
+                ? 10
+                : 0;
             const score =
               sort === "fastest"
                 ? -d.eta_minutes
                 : sort === "cheapest"
                   ? -d.price
-                  : bonus + d.rating + r.rating / 3 - d.eta_minutes / 100;
+                  : bonus -
+                    mealPenalty +
+                    d.rating +
+                    r.rating / 3 -
+                    d.eta_minutes / 100;
             return {
               ...d,
               restaurant: r.name,

@@ -105,3 +105,32 @@ test("rejects multiple simultaneous model actions", async () => {
   );
   await expect(model({}, signal, [])).rejects.toThrow("invalid_call");
 });
+import { constrain } from "../apps/server/selection.ts";
+import { actions } from "../apps/server/model.ts";
+test("standalone generic meals drop inferred names only", () => {
+  const search = (text: string, fresh = true) =>
+    constrain(
+      actions.find.parse({ dish: "pizza", cuisine: "Italian", quantity: 1 }),
+      text,
+      fresh,
+    );
+  expect(search("veg lunch without soy under 400 within 30 minutes")).toEqual({
+    quantity: 1,
+    diet: "veg",
+    allergens: ["soy"],
+    budget: 400,
+    max_eta: 30,
+  });
+  expect(search("pizza for lunch")).toMatchObject({ dish: "pizza" });
+  expect(search("veg lunch", false)).toMatchObject({ cuisine: "Italian" });
+});
+test("transient failures stop after one retry", async () => {
+  const mock = vi
+    .fn()
+    .mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+  vi.stubGlobal("fetch", mock);
+  await expect(model({}, AbortSignal.timeout(3000), [])).rejects.toThrow(
+    "timeout",
+  );
+  expect(mock).toHaveBeenCalledTimes(2);
+});

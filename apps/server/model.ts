@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { search, type Usage } from "@twiggy/contracts";
 import type { Config } from "./config.ts";
@@ -99,6 +100,8 @@ export function gemini(c: Config): Model {
       },
     });
     for (let attempt = 0; ; attempt++) {
+      if (attempt) await delay(350, undefined, { signal });
+      signal.throwIfAborted();
       const start = Date.now();
       const record: Usage = { model, status: 0, ms: 0, attempt };
       usage.push(record);
@@ -110,7 +113,10 @@ export function gemini(c: Config): Model {
           {
             method: "POST",
             redirect: "error",
-            signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+            signal: AbortSignal.any([
+              signal,
+              AbortSignal.timeout(attempt ? 23500 : 11000),
+            ]),
             headers: {
               "Content-Type": "application/json",
               "x-goog-api-key": c.GEMINI_API_KEY,
@@ -119,7 +125,7 @@ export function gemini(c: Config): Model {
           },
         );
         record.status = r.status;
-        if (!attempt && [502, 503, 504].includes(r.status)) {
+        if (!attempt && [408, 500, 502, 503, 504].includes(r.status)) {
           await r.body?.cancel();
           continue;
         }
@@ -154,7 +160,7 @@ export function gemini(c: Config): Model {
         if (
           !attempt &&
           !signal.aborted &&
-          !record.status &&
+          (!record.status || record.status === 200) &&
           (error instanceof TypeError || error instanceof DOMException)
         )
           continue;
