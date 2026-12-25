@@ -89,7 +89,7 @@ try {
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         );
-        await page.screenshot({ path: "docs/phase6/" + name + ".png" });
+        await page.screenshot({ path: ".local/phase6-regression/" + name + ".png" });
       };
       await p.addInitScript(() => {
         class Mock {

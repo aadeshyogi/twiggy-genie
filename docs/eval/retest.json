@@ -1,0 +1,436 @@
+{
+  "settings": {
+    "ids": [
+      4,
+      12,
+      14,
+      19,
+      26,
+      32,
+      33
+    ],
+    "workers": "2",
+    "model": "gemini-3.1-flash-lite",
+    "revision": "67fad95c99308a41ff5ddd190e4f3eaae1f84d25",
+    "dataset": "b658a378826ea02389a84c99f663cccb932bf9a3b33de650685fe59db868d19d"
+  },
+  "results": [
+    {
+      "id": 12,
+      "date": "2026-12-25T09:17:41.213Z",
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "response": "No open match for 1 portion(s) in Chennai within your diet, exclusions and limits. A requested ingredient conflicts with your exclusions. Alternative: Chettinad Chicken at Masala Junction 18 · ₹409 each · 31 min · spice 5/5 · rated 4.9. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 1201,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 857,
+              "output": 38,
+              "total": 895
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1661,
+      "cooldownMs": 9000
+    },
+    {
+      "id": 4,
+      "date": "2026-12-25T09:17:41.204Z",
+      "turns": [
+        {
+          "message": "something nice",
+          "response": "What dish or cuisine would you like?",
+          "tools": [
+            "view_cart"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 1033,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 853,
+              "output": 28,
+              "total": 881
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "A vegetarian masala dosa please",
+          "response": "No open match for 1 portion(s) in Delhi within your diet, exclusions and limits. Alternative: Pav Bhaji (Regular) at Dosa Cafe 21 · ₹92 each · 25 min · spice 2/5 · rated 4.9. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 734,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 872,
+              "output": 32,
+              "total": 904
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 2171,
+      "cooldownMs": 9000
+    },
+    {
+      "id": 14,
+      "date": "2026-12-25T09:17:51.877Z",
+      "turns": [
+        {
+          "message": "a vegetarian dinner without dairy under 350",
+          "response": "I picked Dabeli (Street Food, rated 4.9/5). Spice Point 50 · 1 × Dabeli (₹204, spice 3/5) · ₹204 including ₹0 fees · 28 min to Mumbai. Place this order? Reply yes or no.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 836,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 862,
+              "output": 30,
+              "total": 892
+            }
+          ],
+          "preview": {
+            "restaurant": "R050",
+            "eta": 28,
+            "total": 204,
+            "lines": [
+              {
+                "id": "D1229",
+                "price": 204,
+                "quantity": 1,
+                "line_total": 204
+              }
+            ]
+          },
+          "stage": 1,
+          "cart": [
+            {
+              "dishId": "D1229",
+              "quantity": 1
+            }
+          ],
+          "proofs": [
+            [
+              1,
+              204,
+              false
+            ]
+          ],
+          "orders": []
+        },
+        {
+          "message": "yes",
+          "response": "Order placed. ₹204",
+          "tools": [
+            "place_order",
+            "view_cart"
+          ],
+          "usage": [],
+          "placed": "PLACED",
+          "cart": [],
+          "proofs": [
+            [
+              1,
+              204,
+              true
+            ]
+          ],
+          "orders": [
+            {
+              "total": 204,
+              "snapshot": {
+                "restaurant": "R050",
+                "eta": 28,
+                "total": 204,
+                "lines": [
+                  {
+                    "id": "D1229",
+                    "price": 204,
+                    "quantity": 1,
+                    "line_total": 204
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "ms": 1125,
+      "cooldownMs": 9000
+    },
+    {
+      "id": 19,
+      "date": "2026-12-25T09:17:52.380Z",
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "response": "No open match for 1 portion(s) in Bengaluru within your diet, exclusions and limits. A requested ingredient conflicts with your exclusions. Alternative: Medu Vada at Sweet Corner 85 · ₹341 each · 21 min · spice 1/5 · rated 4.9. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 864,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 858,
+              "output": 33,
+              "total": 891
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1070,
+      "cooldownMs": 9000
+    },
+    {
+      "id": 26,
+      "date": "2026-12-25T09:18:02.014Z",
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "response": "No open match for 1 portion(s) in Mumbai within your diet, exclusions and limits. A requested ingredient conflicts with your exclusions. Alternative: Mutton Biryani at Masala Cafe 68 · ₹184 each · 34 min · spice 4/5 · rated 4.9. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 1276,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 857,
+              "output": 25,
+              "total": 882
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1420,
+      "cooldownMs": 9000
+    },
+    {
+      "id": 32,
+      "date": "2026-12-25T09:18:02.455Z",
+      "turns": [
+        {
+          "message": "make it two",
+          "response": "What dish or cuisine would you like?",
+          "tools": [
+            "view_cart"
+          ],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "Two masala dosas please",
+          "response": "I picked Mysore Masala Dosa (Large) (South Indian, rated 4.7/5). Desi Kitchen 74 · 2 × Mysore Masala Dosa (Large) (₹544, spice 4/5) · ₹544 including ₹0 fees · 40 min to Mumbai. Place this order? Reply yes or no.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 916,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 873,
+              "output": 33,
+              "total": 906
+            }
+          ],
+          "preview": {
+            "restaurant": "R074",
+            "eta": 40,
+            "total": 544,
+            "lines": [
+              {
+                "id": "D1834",
+                "price": 272,
+                "quantity": 2,
+                "line_total": 544
+              }
+            ]
+          },
+          "stage": 1,
+          "cart": [
+            {
+              "dishId": "D1834",
+              "quantity": 2
+            }
+          ],
+          "proofs": [
+            [
+              1,
+              544,
+              false
+            ]
+          ],
+          "orders": []
+        },
+        {
+          "message": "yes",
+          "response": "Order placed. ₹544",
+          "tools": [
+            "place_order",
+            "view_cart"
+          ],
+          "usage": [],
+          "placed": "PLACED",
+          "cart": [],
+          "proofs": [
+            [
+              1,
+              544,
+              true
+            ]
+          ],
+          "orders": [
+            {
+              "total": 544,
+              "snapshot": {
+                "restaurant": "R074",
+                "eta": 40,
+                "total": 544,
+                "lines": [
+                  {
+                    "id": "D1834",
+                    "price": 272,
+                    "quantity": 2,
+                    "line_total": 544
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "ms": 1142,
+      "cooldownMs": 9000
+    },
+    {
+      "id": 33,
+      "date": "2026-12-25T09:18:12.437Z",
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "response": "No open match for 1 portion(s) in Delhi within your diet, exclusions and limits. A requested ingredient conflicts with your exclusions. Alternative: Pav Bhaji (Regular) at Dosa Cafe 21 · ₹92 each · 25 min · spice 2/5 · rated 4.9. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 892,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 857,
+              "output": 38,
+              "total": 895
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1033,
+      "cooldownMs": 9000
+    }
+  ]
+}

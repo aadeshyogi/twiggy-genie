@@ -9,7 +9,7 @@
 | M4 Gemini agent and streaming chat API | Live Gemini smoke and local PostgreSQL integration passed |
 | G1–G3 | Incremental NDJSON, order-derived usuals and SSE order updates |
 | Phase 6 | Dictation and playback, Hinglish, shared cart and IST meal picks. [Demo and verification](docs/phase6.md) |
-| Phase 7 scored evaluation | Pending |
+| Phase 7 scored evaluation | 32/40 live. [Results and limitations](docs/phase7.md) |
 | GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
 
 ## Run locally
@@ -177,3 +177,40 @@ Use the same session and CSRF headers as the account API. POST JSON to `/api/cha
 - The server keeps recent meal context per thread. All threads for an account use its one cart. Free-text planning selects one dish or edit. Explore menus supports multiple dishes from the same restaurant in one turn. Profile restrictions still apply when a request conflicts. Changing the delivery location requires a profile edit.
 
 Run `npm test` for the scripted model, adapter and real local HTTP integration suites. The agent suite uses IPv6 loopback. Allow a minute for rate buckets to expire between intensive runs. With a migrated, seeded disposable TEST_DATABASE_URL and an authorized Gemini key, run `node --env-file=.env tests/live.ts` separately. [Phase 4 evidence](docs/phase4.md) records the observed results, limitations and failure fixes.
+
+## Phase 7 live evaluation
+
+25 December 2026 · gemini-3.1-flash-lite · local HTTP MCP and isolated PostgreSQL · two workers. Every original ID counted once per run, including errors. Seven focused retests passed separately.
+
+| Metric | Baseline | Final |
+|---|---:|---:|
+| Success | 27/40 (67.5%) | 32/40 (80%) |
+| Observed constraint violations | 0/40 (0%) | 0/40 (0%) |
+| MCP calls per task | 4.850 | 4.525 |
+| Mean / median / p95 ms | 4437.1 / 2350.5 / 16186 | 4667.9 / 1386.5 / 18049 |
+| Gemini attempts / retries | 66 / 2 | 47 / 6 |
+| Reported input / output tokens | 71,455 / 1,799 | 33,618 / 1,366 |
+| Reported total tokens | 73,254 | 34,984 |
+| Attempts missing usage | 4 | 8 |
+| Estimated USD per task / total | 0.000514 / 0.020562 | 0.000261 / 0.010454 |
+
+The baseline returned 62 HTTP 200s, one 429 and three network timeouts. Final returned 39 HTTP 200s and eight timeouts. Median latency fell, but mean and p95 rose. Estimates use measured tokens at [Google standard list prices](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite). Actual billing is unknown.
+
+Final misses include dataset conflicts #5 and #6, unavailable matches #15, #20, #29 and #34, timeouts #6 and #22, and excessive filtering #28. See [analysis and interview example](docs/phase7.md), [baseline scores](docs/eval/baseline.scores.json) and [final scores](docs/eval/final.scores.json).
+
+## Phase 7 reproducibility
+
+Use Node 24.24.0 and a **new disposable loopback PostgreSQL database**. Choose an unused schema such as `eval_local`. Set EVAL_DATABASE_URL in the shell to its private PostgreSQL URL ending in `?schema=eval_local`. Keep the authorized GEMINI_API_KEY in ignored .env. In a dedicated PowerShell session after npm ci run
+
+```powershell
+$env:DATABASE_URL = $env:EVAL_DATABASE_URL
+npm run generate
+npm run migrate
+npm run seed
+npm run eval -- trial all 2
+npm run eval:report -- trial
+```
+
+Use `npm run eval -- focused 4,19 1` or a single numeric ID for a subset. Use a new lowercase label per experiment. The last argument allows one to three workers and defaults to one. Each worker waits 4.5 seconds times the worker count between tasks. Lower concurrency for limited accounts. Calls use real Gemini quota and can incur charges. The runner stops scheduling on provider 429, 401, 403, exhausted network retries or a local request failure. After resolving the problem repeat the identical command on the same revision to resume unattempted IDs. Every recorded error stays in the denominator. A forced exit can lose an in-flight case. Never run two processes with the same label. Records in `docs/eval/<label>.json` are checkpointed per case, and the report command writes `<label>.scores.json`. Regrade saved evidence offline with `npm run eval:report -- final`.
+
+For the independent adversarial suite point TEST_DATABASE_URL at another migrated disposable database and run `npm run test:adversarial`. This groups the alias tests with the agent, commerce and HTTP MCP suites. These tests overlap npm test and contribute no official intent points.

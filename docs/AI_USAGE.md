@@ -28,3 +28,7 @@ Codex inspected the existing contracts, implemented the UI, transcript storage, 
 2026-12-25 IST · Phase 6 · OpenAI Codex and Google Gemini
 
 Codex inspected the existing architecture, implemented voice, Hinglish, group ordering and meal suggestions, authored tests and docs, reviewed Chrome screenshots and exercised local Node, PostgreSQL, Prisma, Playwright and MCP Inspector. Gemini 3.1 Flash-Lite handled synthetic English and mixed-language smoke requests. Browser speech was simulated. No device audio verification or scored evaluation. Human review pending. See [Phase 6 evidence](phase6.md).
+
+2026-12-25 IST · Phase 7 · OpenAI Codex and Google Gemini
+
+Codex inspected the supplied dataset and previous work, authored the local evaluator, independent grading, targeted agent changes, tests and reporting, and ran PostgreSQL, REST, MCP Inspector, Chrome and Gemini checks. Gemini 3.1 Flash-Lite processed synthetic conversations. Codex checked Google's official standard API prices and estimated cost from returned metadata. Actual billing was unavailable. Targeted retests and scripted regressions are separate from scored runs. See [Phase 7 evidence](phase7.md). Human review pending. No publication or submission.
