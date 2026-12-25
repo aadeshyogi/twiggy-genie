@@ -48,6 +48,40 @@ test("health, readiness and production origin validation", async () => {
     config.safeParse({ ...env, APP_ORIGIN: "http://example.test" }).success,
   ).toBe(false);
 });
+test("one trusted hop counts the nearest forwarded address independently per scope", async () => {
+  const app = createApp(db, { ...env, TRUST_PROXY_HOPS: 1 });
+  const hits = async (scope: string, ip: string) =>
+    (
+      await db.rateBucket.findUnique({
+        where: { key: digest(scope + ":" + ip) },
+      })
+    )?.hits ?? 0;
+  const client = "192.0.2.41";
+  const other = "192.0.2.42";
+  await db.rateBucket.deleteMany({
+    where: {
+      key: {
+        in: [
+          digest("api:" + client),
+          digest("api:" + other),
+          digest("mcp:" + client),
+        ],
+      },
+    },
+  });
+  await request(app)
+    .get(path)
+    .set("X-Forwarded-For", other + ", " + client)
+    .expect(401);
+  await request(app)
+    .post("/mcp")
+    .set("Host", "example.test")
+    .set("X-Forwarded-For", client)
+    .expect(401);
+  expect(await hits("api", client)).toBe(1);
+  expect(await hits("api", other)).toBe(0);
+  expect(await hits("mcp", client)).toBe(1);
+});
 test("full JSON fidelity and non-destructive replay", async () => {
   const token = await mint();
   const { userId } = await session(token);
