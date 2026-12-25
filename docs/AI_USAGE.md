@@ -52,3 +52,7 @@ Codex assisted with session initialization, multilingual basket recall, transact
 ## Phase 8B closure · 26 December 2026
 
 Codex compared the five screenshots with source and recorded results, checked GitHub and Railway metadata, attempted a read-only proxy comparison, added the local PostgreSQL attribution test and corrected release and client instructions. The owner supplied the cold-start, free-tier and physical voice confirmations. No new live model evaluation, automated browser operation, submission or attestation. Human review remains pending.
+
+## Phase 8C · 26 December 2026 IST
+
+Codex compared the five original screenshots, implementation, tests and saved evidence. It drafted the README, architecture diagrams, rubric mapping, walkthrough, submission copy and local study notes. It regraded saved observations offline and checked the catalogue, links, history patterns and submission length. No new inference, browser automation, form submission or personal declaration. Owner review remains pending.

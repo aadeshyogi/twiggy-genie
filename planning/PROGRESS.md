@@ -93,3 +93,11 @@ Continued from 4e6e780. Published 1396d33 with refresh initialization, multiling
 ## Phase 8B closure · 26 December 2026
 
 Starting HEAD fe44955 matched public main, CI and Railway. Added c9d5299 for one-hop attribution and separate API and MCP counters. Node 24.24.0, fresh local PostgreSQL schema, migration, seed, audit:data, lint, build including typecheck, 99/99 tests and 66/66 overlapping adversarial cases passed. Updated hosted SDK instructions, scheduling, timeout and [release evidence](../docs/release-audit.md). Prior live result remains 34/40 with zero observed violations. Owner confirmed cold-start behavior, free-tier configuration and physical voice input and output. Production counter correlation blocked by database DNS. Five-date requirement unmet and January 31 availability uncertain. Ready for Phase 8C review with those caveats. Phase 8C has not started.
+
+## Phase 8C · 26 December 2026 IST
+
+From 37e9ab6, 9e54864 added the [rubric audit](../docs/final-rubric-audit.md), [demo](../docs/demo.md), [submission materials](../SUBMISSION.md) and revised README and architecture. Documentation only. Private preparation stays in ignored local storage.
+
+- npm run audit:data passed. Ran node ../../eval/report.mjs release8a on an isolated copy. Parsed scores matched the original including 34/40 and zero observed violations. No paid calls or fresh live evaluation. The 99/99 and overlapping 66/66 results are Phase 8B evidence.
+- Checked relative links and anchors, required paths, Railway host consistency, staged whitespace and three lines (355 characters with LF). Pre-commit scan across 255 historical blobs flagged only the environment template, disposable CI configuration and generated browser test password. No apparent credential found. Pattern matching is limited.
+- Public GitHub metadata confirmed December 25 creation. Five dates unmet, production proxy correlation unresolved, six misses retained and service through January 31 uncertain. Owner handles eligibility, review, declaration and locked submission. Check [Actions](https://github.com/aadeshyogi/twiggy-genie/actions) for the pushed revision.
