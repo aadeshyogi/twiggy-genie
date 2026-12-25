@@ -303,6 +303,15 @@ async function checkout(c: Context, extra: Restrictions, approval?: string) {
   return { status: "PLACED" as const, order_id: order.id, snapshot };
 }
 
+// One simulator per application Prisma client. Notify only after commit.
+export const lifecycleWake = new WeakMap<PrismaClient, () => void>();
+const stageMs = 30_000;
+export function nextTransition(order: { status: Status; createdAt: Date }) {
+  const step = progression.indexOf(order.status) + 1;
+  return step > 0 && step < progression.length
+    ? order.createdAt.getTime() + step * stageMs
+    : Infinity;
+}
 const progression: Status[] = [
   "PLACED",
   "ACCEPTED",
@@ -328,7 +337,7 @@ async function advance(
     i > 0 && i < progression.length;
     i++
   ) {
-    const at = new Date(order.createdAt.getTime() + i * 30000);
+    const at = new Date(order.createdAt.getTime() + i * stageMs);
     if (at > now) break;
     status = progression[i]!;
     await tx.orderEvent.create({ data: { orderId: id, status, at } });
@@ -369,6 +378,7 @@ export function commerce(
     const { denied, result } = await db.$transaction((tx) =>
       advance(tx, userId, order_id, cancel, clock),
     );
+    if (cancel && !denied) lifecycleWake.get(db)?.();
     check(!denied, "cannot_cancel");
     return result;
   };
@@ -585,8 +595,13 @@ export function commerce(
       }),
     edit: (input: CartChange) => run((c) => change(c, input)),
     preview: (input: Restrictions) => run((c) => checkout(c, input)),
-    place: (input: z.infer<typeof placement>) =>
-      run((c) => checkout(c, {}, placement.parse(input).confirmation_id)),
+    place: async (input: z.infer<typeof placement>) => {
+      const result = await run((c) =>
+        checkout(c, {}, placement.parse(input).confirmation_id),
+      );
+      if (result.status === "PLACED") lifecycleWake.get(db)?.();
+      return result;
+    },
     track: (input: z.infer<typeof orderRef>) => order(input, false),
     cancel: (input: z.infer<typeof orderRef>) => order(input, true),
   };

@@ -2,7 +2,7 @@ import { admitStream } from "./streams.ts";
 import type { PrismaClient } from "@prisma/client";
 import type { Express, RequestHandler } from "express";
 import type { ChatCart } from "@twiggy/contracts";
-import { commerce } from "./commerce.ts";
+import { commerce, lifecycleWake, nextTransition } from "./commerce.ts";
 import { digest as fingerprint } from "./auth.ts";
 import { open } from "./chat.ts";
 
@@ -27,29 +27,59 @@ export async function usual(db: PrismaClient, userId: string) {
 }
 
 export function simulator(db: PrismaClient) {
-  let running = false;
+  let timer: NodeJS.Timeout | undefined;
+  let running = false,
+    dirty = false,
+    stopped = false;
+  let retry = 2000;
+  function wake() {
+    if (stopped) return;
+    clearTimeout(timer);
+    if (running) dirty = true;
+    else void tick();
+  }
   async function tick() {
-    if (running) return;
     running = true;
+    dirty = false;
+    let next = Infinity;
     try {
       const rows = await db.order.findMany({
-        where: {
-          status: { notIn: ["DELIVERED", "CANCELLED"] },
-          createdAt: { lte: new Date(Date.now() - 30000) },
-        },
-        select: { id: true, userId: true },
+        where: { status: { notIn: ["DELIVERED", "CANCELLED"] } },
+        select: { id: true, userId: true, status: true, createdAt: true },
       });
-      for (const r of rows)
-        await commerce(db, r.userId).track({ order_id: r.id });
+      for (const row of rows) {
+        if (stopped) return;
+        let due = nextTransition(row);
+        if (due <= Date.now()) {
+          const current = await commerce(db, row.userId).track({
+            order_id: row.id,
+          });
+          due = nextTransition(current);
+        }
+        next = Math.min(next, due);
+      }
+      retry = 2000;
     } catch {
       console.error("Order update delayed");
+      next = Date.now() + retry;
+      retry = Math.min(60000, retry * 2);
     } finally {
       running = false;
+      // A commit during the scan may be absent from its snapshot.
+      if (!stopped && (dirty || Number.isFinite(next))) {
+        const delay = dirty ? 0 : Math.max(0, next - Date.now());
+        timer = setTimeout(wake, Math.min(delay, 2147483647));
+        timer.unref();
+      }
     }
   }
-  void tick();
-  const timer = setInterval(tick, 2000);
-  return () => clearInterval(timer);
+  lifecycleWake.set(db, wake);
+  wake();
+  return () => {
+    stopped = true;
+    lifecycleWake.delete(db);
+    clearTimeout(timer);
+  };
 }
 
 export function feed(app: Express, db: PrismaClient, auth: RequestHandler) {
