@@ -167,10 +167,7 @@ test("ambiguous and empty references ask one question", async () => {
   const s = await shopper();
   for (const r of [
     await s.send("make it two"),
-    await s.send("something nice", {
-      name: "clarify",
-      args: { topic: "dish" },
-    }),
+    await s.send("something nice"),
     await s.send("track my order"),
   ]) {
     expect(r.text?.match(/\?/g)).toHaveLength(1);
@@ -429,10 +426,11 @@ test("Hinglish substitution preserves portions and resolves a single item", asyn
   );
 });
 
-test("vague praise cannot trigger browsing or mutation even with an eager planner", async () => {
+test("vague praise needs no inference, browsing or mutation", async () => {
   await resetLoopbackWindow();
   const s = await shopper();
-  const r = await s.send("give me something tasty", find({ suggest: true }));
+  const r = await s.send("give me something tasty");
+  expect(r.done.usage).toHaveLength(0);
   expect(r.text).toContain("What dish");
   expect(
     r.events.some((e) => e.type === "choices" || e.type === "preview"),
