@@ -1,28 +1,61 @@
 # Twiggy Genie
 
-[Public repository](https://github.com/aadeshyogi/twiggy-genie) · [Actions](https://github.com/aadeshyogi/twiggy-genie/actions) · [Hosting log](docs/phase8b.md)
+Order a simulated meal in English or Hinglish, edit the cart in conversation and follow delivery in chat. Genie and external MCP clients use the same 12 tools across **120 restaurants and 3,000 dishes in six Indian cities**. No payments or real deliveries.
 
-| Capability | Status |
-| --- | --- |
-| Phase 8B | Public source, Docker build and idle scheduler verified. Neon Free PostgreSQL 17 provisioned in Singapore. [Live demo](https://twiggyserver-production-5116d079.up.railway.app) · [Streamable HTTP MCP](https://twiggyserver-production-5116d079.up.railway.app/mcp). The service can sleep. Availability through January 31 is not guaranteed. |
-| M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Local tests and hosted smoke checks passed |
-| React / Vite | Responsive Genie chat, profile, cart, previews and timeline |
-| M2 REST commerce and M5 server guardrails | Local tests and hosted smoke checks passed |
-| M3 authenticated MCP, all eight required tools and four edits | Local and hosted SDK and Inspector checks passed |
-| M4 Gemini agent and streaming chat API | Live Gemini smoke and local PostgreSQL integration passed |
-| G1–G3 | Incremental NDJSON, order-derived usuals and SSE order updates |
-| Phase 6 | Dictation and playback, Hinglish, shared cart and IST meal picks. [Demo and verification](docs/phase6.md) |
-| Phase 7 scored evaluation | 32/40 live. [Results and limitations](docs/phase7.md) |
-| Phase 8A local release audit | [34/40 live, 0 observed violations. Checks and open gates](docs/release-audit.md) |
-| GitHub Actions, Docker, Railway | Verified on main at [fe44955](https://github.com/aadeshyogi/twiggy-genie/actions/runs/51840257596). See the hosting log for revision and proxy evidence. |
+**[Try Genie](https://twiggyserver-production-5116d079.up.railway.app)** · [Connect an MCP client](#mcp-connection) · [Four-minute demo](docs/demo.md) · [Architecture](ARCHITECTURE.md) · [Rubric audit](docs/final-rubric-audit.md) · [CI](https://github.com/aadeshyogi/twiggy-genie/actions)
 
-The owner confirmed cold-start behavior, free-tier configuration and physical microphone input and playback. These are owner reports. The [release checklist](docs/release-audit.md) distinguishes them from automated checks.
+## Try an order
+
+Register a fresh test account with a synthetic address in Bengaluru, vegetarian diet, peanut exclusion and ₹1,000 budget. Open the current meal picks or try these turns.
+
+1. “Add one Mysore Masala Dosa from Chaat Hub 1.” Check the tool trace and cart. For an exact catalogue selection use `add D0001` on an empty cart.
+2. “Isko do kar do.” Two portions cost ₹686. Try `add D0002` to see the vegetarian rule block Chettinad Chicken.
+3. “Preview.” Review the actual address, items, ETA and total. Send a separate “yes” only to place the simulated order. Watch **My orders** or try “track my order”.
+
+![Synthetic two-dish checkout showing the approval timer and live cart](docs/phase5/preview.png)
+
+## What works
+
+| Brief | Implementation | Evidence |
+|---|---|---|
+| M1 · Accounts | Signup, login, address, four diets, exclusions, budget, per-user sessions and fresh evaluator profiles | [Foundation tests](tests/foundation.test.ts) |
+| M2 · Commerce | Filtered search, menus, single-restaurant cart, prep + travel ETA, cancellation and five simulated stages | [Commerce tests](tests/commerce.test.ts) |
+| M3 · Remote MCP | Eight required tools plus four edits, typed inputs and outputs, bearer per request | [Hosted SDK and Inspector](docs/phase8b.md) |
+| M4 · Genie | Clarification, contextual edits, substitutions and explicit approval. One free-text edit per step | [Agent tests](tests/agent.test.ts) |
+| M5 · Guardrails | Diet, allergens, cap, open status, description filtering, single-use approval and a second approval above ₹2,000 | [Adversarial cases](tests/adversarial.test.ts) |
+| M6 · Evaluation | 34/40 successful, zero observed constraint violations | [Latest full report](docs/eval/release8a.scores.json) |
+| G1–G3 | Streaming replies with trace, order-derived usuals, live cart and SSE tracking | [Browser evidence](docs/phase5.md) |
+| Bonus | Speech in and out, Hinglish, guest links, time-of-day recommendations | [Try all four](#try-the-bonuses) |
+
+## How an order works
+
+React and Vite provide the responsive client. Express serves it alongside the API. TypeScript and Zod share contracts between components. Gemini proposes structured actions. The server calls the official MCP SDK over HTTP. REST and MCP share the same Prisma transactions in PostgreSQL, so a second client cannot bypass the cart rules.
+
+Argon2id protects passwords. The server derives ownership from an expiring session, omits restaurant descriptions from model context and keeps confirmation IDs out of Gemini. Checkout locks and rechecks the quoted state before consuming a proof. External clients must ask for human consent themselves. [See the confirmation sequence](ARCHITECTURE.md#confirmation-sequence).
+
+Codex assisted with planning, implementation, tests, deployment and documentation. Gemini handles runtime language requests. [AI usage and review status](docs/AI_USAGE.md).
+
+## Latest full evaluation
+
+On 25 December 2026 at `04a993a`, two workers ran all 40 original intents through fresh evaluator accounts, local HTTP chat, live Gemini 3.1 Flash-Lite and authenticated MCP. The offline grader checks recorded turns and persisted effects against the catalogue. **34/40 (85%) succeeded with 0/40 observed violations.** This predates later hosting and reorder changes. Hidden judging is separate.
+
+| Calls per task | Mean / median / p95 | Reported tokens | Estimated USD per task / run |
+|---:|---:|---:|---:|
+| 4.75 MCP | 4.643 / 1.545 / 12.589 s | 35,892 | 0.000268 / 0.010731 |
+
+Eight of 48 provider attempts lack usage. Estimates cover reported tokens only. Billing is unknown. #5 and #6 conflicted with the dataset or cap. #15, #20, #29 and #34 had no eligible matches. All six count as misses. [Inspect observations](docs/eval/release8a.json) or regrade offline after setup with `npm run eval:report -- release8a`. [Earlier comparisons](#phase-7-live-evaluation) and [reproduction](#phase-7-reproducibility) follow below.
+
+The single Railway replica can sleep. Availability through January 31 and Gemini quota remain uncertain. [Deployment and recovery](docs/phase8b.md) covers the hosted checks and unresolved proxy attribution.
 
 ## Run locally
 
-Use Node 24.24.0 from .nvmrc, npm, Python 3 and PostgreSQL. Create an empty database owned by the app role, copy .env.example to .env and replace the connection string. Use the exact browser origin without a trailing slash. Run from the repository root.
+Use Node 24.24.0 from .nvmrc, npm, Python 3 and PostgreSQL. Create an empty database owned by the app role, then follow the shell steps below and replace the connection string in the new clone. Use the exact browser origin without a trailing slash. If already cloned, start at the copy step in the repository root and preserve any existing .env.
 
 ```sh
+git clone https://github.com/aadeshyogi/twiggy-genie.git
+cd twiggy-genie
+cp .env.example .env
+# Edit .env before continuing
 npm ci
 npm run generate
 npm run audit:data
@@ -31,6 +64,8 @@ npm run seed
 npm run build
 npm start
 ```
+
+[Environment template](.env.example) · Set `DATABASE_URL` to your private PostgreSQL URL. Local defaults are `APP_ORIGIN=http://localhost:3000` (required), `PORT=3000`, `NODE_ENV=development`, `SESSION_SECONDS=86400` and `TRUST_PROXY_HOPS=0`. For natural language supply a server-only `GEMINI_API_KEY` with `GEMINI_MODEL=gemini-3.1-flash-lite`. Without a key use exact item commands, cart review and MCP. Test databases are configured separately below.
 
 Visit http://localhost:3000. GET /health reports liveness. GET /ready checks database and catalogue counts. The server runs TypeScript directly on pinned Node. Build checks types and bundles the web app.
 
@@ -47,6 +82,8 @@ For [Phase 5 verification](docs/phase5.md), build first and set TEST_DATABASE_UR
 
 ### Try the bonuses
 
+![Time-based lunch suggestions with ETA and allergen labels](docs/phase6/picks.png)
+
 - Open a new chat and expand the current meal picks. Add a dish, then review the cart. Suggestions use Asia/Kolkata time and the seeded catalogue.
 - Choose English or हिन्दी, press **Dictate**, then **Stop**. Edit the transcript, choose **Use text** and press **Send**. **Read aloud** speaks the latest answer, which can include delivery details. The browser may send speech to its provider. Use typed input if speech is unavailable. Dictation cannot approve checkout.
 - Try “300 ke andar kuch spicy veg dikhao”, “peanut bilkul nahi” and, with one cart line, “isko do kar do”. Decline with “nahi order mat karo”. Use a separate confirmation for each approval.
@@ -55,6 +92,8 @@ For [Phase 5 verification](docs/phase5.md), build first and set TEST_DATABASE_UR
 With the same disposable database setup, run `npm run test:bonus` and separately `node --env-file=.env tests/live.ts --hinglish` (uses Gemini quota). See [privacy, constraints, screenshots and manual device checks](docs/phase6.md).
 
 ## Evaluator
+
+`POST /api/eval/token` accepts JSON with `diet` (veg, jain, eggetarian or nonveg), `allergens`, `city` and optional `budget`. Use an originless client. See [accepted profile values](#account-api).
 
 ```sh
 export BASE_URL=https://twiggyserver-production-5116d079.up.railway.app
@@ -221,9 +260,3 @@ npm run eval:report -- trial
 Use `npm run eval -- focused 4,19 1` or a single numeric ID for a subset. Use a new lowercase label per experiment. The last argument allows one to three workers and defaults to one. Each worker waits 4.5 seconds times the worker count between tasks. Lower concurrency for limited accounts. Calls use real Gemini quota and can incur charges. The runner stops scheduling on provider 429, 401, 403, exhausted network retries or a local request failure. After resolving the problem repeat the identical command on the same revision to resume unattempted IDs. Every recorded error stays in the denominator. A forced exit can lose an in-flight case. Never run two processes with the same label. Records in `docs/eval/<label>.json` are checkpointed per case, and the report command writes `<label>.scores.json`. Regrade saved evidence offline with `npm run eval:report -- final`.
 
 For the independent adversarial suite point TEST_DATABASE_URL at another migrated disposable database and run `npm run test:adversarial`. This groups the alias tests with the agent, commerce and HTTP MCP suites. These tests overlap npm test and contribute no official intent points.
-
-## Phase 8A · 25 December 2026
-
-[Release audit and hosted follow-up](docs/release-audit.md) · [Independent scores](docs/eval/release8a.scores.json)
-
-The new Gemini run completed 34/40 with zero observed violations, up from 32/40. The run averaged 4.75 MCP calls and 4.643 s per task. Estimated cost for reported tokens was $0.010731 across the run, with usage missing for eight attempts. Median latency was 1.545 s and p95 was 12.589 s. Six misses remain, including two inconsistent requests and four unavailable matches. Run `npm run eval:report -- release8a` for the recorded scores. Use a new label and an isolated evaluation schema for a fresh run. Hosted verification is tracked separately in the hosting log.

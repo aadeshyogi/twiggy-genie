@@ -1,11 +1,61 @@
 # Twiggy Genie architecture
 
-```text
-Browser (same origin) ── cookie ─┐
-                                ├─ Express ─ Zod contracts ─ Prisma ─ PostgreSQL
-Evaluator ───────────── bearer ──┘     └─ Vite static output
-Original JSON ── ID validation ── transactional catalogue upsert ──────┘
+```mermaid
+flowchart LR
+  UI["React browser"] -->|cookie + CSRF on writes| API["Express REST"]
+  UI -->|chat POST| Chat["Genie agent"]
+  Chat -->|NDJSON| UI
+  Chat <-->|restricted actions| Model["Gemini"]
+  Chat -->|SDK bearer POST| MCP["Streamable HTTP /mcp"]
+  Client["External client"] -->|fresh profile| Token["POST /api/eval/token"]
+  Token --> DB[(PostgreSQL)]
+  Client -->|bearer| MCP
+  MCP --> Service["Commerce + policy"]
+  API --> Service
+  Guest["Guest browser"] -->|scoped cookie| Group["Group routes"]
+  Group --> Service
+  Service -->|Prisma| DB
+  Chat -->|thread and memory| DB
+  Seed["JSON seed"] --> DB
+  Timer["Simulator"] --> DB
+  DB --> Feed["Authenticated feeds"]
+  Feed -->|SSE| UI
+  Feed -->|limited SSE| Guest
 ```
+
+## Data model
+
+[Prisma schema](prisma/schema.prisma) · A User has one Profile, Address and Cart and can have many Sessions, Conversations, Confirmations and Orders. CartLine joins Cart to Dish by owner and dish ID. Restaurant owns many dishes. Cart stores temporary restrictions and a bounded guest ledger. Order preserves the purchased snapshot and has many OrderEvents. RateBucket tracks expiring counters independently of conversation state.
+
+## Confirmation sequence
+
+```mermaid
+sequenceDiagram
+    actor Shopper
+    participant Genie
+    participant MCP
+    participant DB as PostgreSQL
+    Genie->>MCP: preview_order
+    MCP->>DB: Lock, quote and store stage 1 digest
+    MCP-->>Genie: Snapshot, expiry and private ID
+    Genie-->>Shopper: Show quote and ask for approval
+    Shopper->>Genie: Separate yes
+    Genie->>MCP: place_order with stage 1 ID
+    MCP->>DB: Lock, re-quote and consume matching proof
+    opt Total above INR 2000
+        MCP->>DB: Issue stage 2 in same transaction
+        MCP-->>Genie: Fresh ID and snapshot
+        Genie-->>Shopper: Ask again
+        Shopper->>Genie: Second yes
+        Genie->>MCP: place_order with stage 2 ID
+        MCP->>DB: Lock, re-quote and consume matching proof
+    end
+    MCP->>DB: Commit final consumption, order, event and cart reset together
+    MCP-->>Genie: PLACED and order ID
+    Genie-->>Shopper: Show order and follow status
+```
+
+This is the success path. A stale or expired proof requires a new preview. A declined turn ends pending chat approval. Each placement request has its own transaction. No database lock is held while waiting for the shopper.
 
 One Node 24 process serves the React shell and JSON endpoints. PostgreSQL owns durable state. REST and MCP handlers call typed commerce services. Chat uses a server-side Gemini adapter and calls commerce only through authenticated HTTP MCP.
 
