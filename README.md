@@ -5,16 +5,16 @@
 | Capability | Status |
 | --- | --- |
 | Phase 8B | Public source, Docker build and idle scheduler verified. Neon Free PostgreSQL 17 provisioned in Singapore. [Live demo](https://twiggyserver-production-5116d079.up.railway.app) · [Streamable HTTP MCP](https://twiggyserver-production-5116d079.up.railway.app/mcp). Sleeping trial, availability may vary. |
-| M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Implemented and tested locally |
+| M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Local tests and hosted smoke checks passed |
 | React / Vite | Responsive Genie chat, profile, cart, previews and timeline |
-| M2 REST commerce and M5 server guardrails | Implemented and tested locally |
+| M2 REST commerce and M5 server guardrails | Local tests and hosted smoke checks passed |
 | M3 authenticated MCP, all eight required tools and four edits | Local and hosted SDK and Inspector checks passed |
 | M4 Gemini agent and streaming chat API | Live Gemini smoke and local PostgreSQL integration passed |
 | G1–G3 | Incremental NDJSON, order-derived usuals and SSE order updates |
 | Phase 6 | Dictation and playback, Hinglish, shared cart and IST meal picks. [Demo and verification](docs/phase6.md) |
 | Phase 7 scored evaluation | 32/40 live. [Results and limitations](docs/phase7.md) |
 | Phase 8A local release audit | [34/40 live, 0 observed violations. Checks and open gates](docs/release-audit.md) |
-| GitHub Actions, Docker, Railway | Actions passed and Railway deployed 1396d33. See the hosting log for remaining checks. |
+| GitHub Actions, Docker, Railway | Actions passed and Railway deployed 345346e. See the hosting log for remaining checks. |
 
 ## Run locally
 
@@ -129,7 +129,7 @@ $base = 'http://localhost:3000'
 $TOKEN = (Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}').token
 ~~~
 
-In a trusted client choose **Streamable HTTP**, URL `http://localhost:3000/mcp`, and set the private Authorization header to `Bearer <value of TOKEN>` on every request. Use the same token across turns. Keep tokens, addresses and confirmation IDs out of prompts, logs and source control. Use HTTPS outside local development.
+In a trusted client choose **Streamable HTTP**, URL `https://twiggyserver-production-5116d079.up.railway.app/mcp` (local development uses `http://localhost:3000/mcp`), and set the private Authorization header to `Bearer <value of TOKEN>` on every request. Use the same token across turns. Keep tokens, addresses and confirmation IDs out of prompts, logs and source control. Use HTTPS outside local development.
 
 For an interactive session run `node --experimental-repl-await` from the project after exporting TOKEN with `export TOKEN` or `$env:TOKEN = $TOKEN`. Paste the following into Node.
 
