@@ -29,12 +29,33 @@ const matches = z.array(
   }),
 );
 type Find = z.infer<typeof actions.find>;
+// An ingredient in the requested dish may have disappeared from a model's
+// search string. Never silently treat its removal as an accepted substitution.
+export function requestedConflict(message: string, excluded: string[] = []) {
+  const positive = message
+    .toLowerCase()
+    .replace(
+      /\b(?:without|avoid|excluding|no|allergic to)\s+(?:tree[ -]nuts?|\w+)/g,
+      "",
+    )
+    .replace(/\b(?:tree[ -]nuts?|\w+)[ -]free\b/g, "");
+  return (positive.match(/tree[ -]nuts?|\w+/g) ?? []).some((word) =>
+    excluded.includes(normalizeAllergen(word)),
+  );
+}
 // Keep clear numeric bounds and common exclusions even if omitted by the planner.
 export function constrain(f: Find, message: string) {
   const text = normalize(message).replace(/(\d),(?=\d{3})/g, "$1");
   const cap = text.match(
     /(?:under|below|within|budget(?: of)?|up to|max(?:imum)?)\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\s*(?:min|hour))/,
   );
+  if (
+    /\b(breakfast|lunch|dinner|meal)\b/.test(text) &&
+    /^(?:veg(?:etarian)? |jain |light )?(?:food|dinner|meal|breakfast|lunch)$/i.test(
+      f.dish ?? "",
+    )
+  )
+    delete f.dish;
   if (cap) f.budget = Math.min(f.budget ?? Infinity, Number(cap[1]));
   if (/dikha[oiy]|दिखा|बताओ|batao/i.test(message)) f.suggest = true;
   const eta = text.match(/(\d+)\s*min/);

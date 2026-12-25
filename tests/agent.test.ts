@@ -35,7 +35,7 @@ async function resetLoopbackWindow() {
   await db.rateBucket.deleteMany({
     where: {
       key: {
-        in: ["chat", "mcp", "mcp-probe"].map((scope) =>
+        in: ["api", "eval", "chat", "mcp", "mcp-probe"].map((scope) =>
           digest(scope + ":" + ipKeyGenerator("::1")),
         ),
       },
@@ -427,4 +427,27 @@ test("Hinglish substitution preserves portions and resolves a single item", asyn
   expect(b.preview!.lines[0]!.spice_level).toBeLessThan(
     a.preview!.lines[0]!.spice_level,
   );
+});
+
+test("vague praise cannot trigger browsing or mutation even with an eager planner", async () => {
+  await resetLoopbackWindow();
+  const s = await shopper();
+  const r = await s.send("give me something tasty", find({ suggest: true }));
+  expect(r.text).toContain("What dish");
+  expect(
+    r.events.some((e) => e.type === "choices" || e.type === "preview"),
+  ).toBe(false);
+});
+test("a planner dropping a conflicting ingredient cannot authorize a substitution", async () => {
+  const s = await shopper({ diet: "nonveg", allergens: ["eggs"] });
+  const r = await s.send("egg noodles", find({ dish: "noodles" }));
+  expect(r.text).toContain("conflicts");
+  expect(r.stage).toBeUndefined();
+  expect((await s.send("yes")).order).toBeUndefined();
+});
+test("generic meal labels are not menu names and ranked choices need one inference", async () => {
+  const s = await shopper({ allergens: ["dairy"] });
+  const r = await s.send("vegetarian lunch under 350", find({ dish: "lunch" }));
+  expect(r.preview?.total).toBeLessThanOrEqual(350);
+  expect(r.done.usage).toHaveLength(1);
 });

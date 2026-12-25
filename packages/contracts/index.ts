@@ -25,6 +25,8 @@ const aliases = new Map(
     wheat: "gluten",
     shrimp: "shellfish",
     prawns: "shellfish",
+    prawn: "shellfish",
+    shrimps: "shellfish",
   }),
 );
 export function normalizeAllergen(value: string) {

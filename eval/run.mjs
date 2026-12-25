@@ -128,7 +128,10 @@ async function evaluate(i) {
         total: o.total,
         snapshot: compact(o.snapshot),
       }));
-      if (t.usage.some((u) => [429, 401, 403, 0].includes(u.status)))
+      if (
+        t.usage.some((u) => [429, 401, 403].includes(u.status)) ||
+        t.usage.at(-1)?.status === 0
+      )
         stopped = true;
       return t;
     }

@@ -5,7 +5,7 @@ import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { ChatEvent, Usage, ChatCart } from "@twiggy/contracts";
 import { cart } from "./mcp.ts";
 import { actions, type Model } from "./model.ts";
-import { constrain, plan } from "./selection.ts";
+import { constrain, plan, requestedConflict } from "./selection.ts";
 
 type State = {
   dictated?: boolean;
@@ -341,6 +341,12 @@ export async function runAgent(
       );
     }
     if (name !== "find") throw Error("invalid_call");
+    if (
+      /^(?:(?:get|give|show|order|suggest) (?:me )?)?(?:something|anything|food)(?: (?:nice|good|tasty|delicious|yummy))?[.!?]*$/i.test(
+        message.trim(),
+      )
+    )
+      return say(questions.dish);
     const f = constrain(actions.find.parse(args), message);
     if (f.city && f.city !== current.delivery.city)
       return say(
@@ -363,7 +369,8 @@ export async function runAgent(
       ...p.filters,
       detailed: true,
     });
-    const options = p.rank(result.restaurants);
+    const conflict = requestedConflict(message, current.restrictions.allergens);
+    const options = conflict ? [] : p.rank(result.restaurants);
     if (p.suggest && !f.sort && options.length) {
       const previous = await remember?.();
       if (previous) {
@@ -403,7 +410,10 @@ export async function runAgent(
         p.count +
         " portion(s) in " +
         current.delivery.city +
-        " within your diet, exclusions and limits.";
+        " within your diet, exclusions and limits." +
+        (conflict
+          ? " A requested ingredient conflicts with your exclusions."
+          : "");
       if (f.restaurant) return say(reason + " " + questions.restaurant);
       const alternatives = p.rank(
         (
@@ -468,11 +478,27 @@ export async function runAgent(
           available.map(summary).join("\n"),
       );
     }
-    const pick = await model(context, signal, usage, { call: first, options });
-    if (pick.name !== "choose") throw Error("invalid_call");
-    const choice = actions.choose.parse(pick.args);
-    const d = options.find((o) => o.id === choice.dish_id);
-    if (!d) throw Error("invalid_choice");
+    // The server already ranked exact matches. Reserve semantic reranking for
+    // subjective preferences and substitutions.
+    let d = options[0]!;
+    if (
+      options.length > 1 &&
+      (f.light ||
+        p.old ||
+        /\b(recommend|surprise|prefer|like|favorite|similar|best)\b/i.test(
+          message,
+        ))
+    ) {
+      const pick = await model(context, signal, usage, {
+        call: first,
+        options,
+      });
+      if (pick.name !== "choose") throw Error("invalid_call");
+      const choice = actions.choose.parse(pick.args);
+      const selected = options.find((o) => o.id === choice.dish_id);
+      if (!selected) throw Error("invalid_choice");
+      d = selected;
+    }
     stream("My pick is " + d.name + " at " + d.restaurant + ". ");
     const explanation =
       "I picked " +
