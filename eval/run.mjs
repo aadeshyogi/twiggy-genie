@@ -155,6 +155,7 @@ async function evaluate(i) {
     stopped = true;
   }
   row.ms = Date.now() - start;
+  row.cooldownMs = 4500 * Number(workers);
   run.results.push(row);
   save();
   console.log(
@@ -173,7 +174,7 @@ try {
       while (!stopped && pending.length) {
         const id = pending.shift();
         await evaluate(intents.find((i) => i.id === id));
-        if (pending.length && !stopped) await wait(1200 * Number(workers));
+        if (pending.length && !stopped) await wait(4500 * Number(workers));
       }
     }),
   );

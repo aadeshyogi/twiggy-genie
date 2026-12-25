@@ -155,6 +155,7 @@ export type ChatCart = {
 };
 export type Usage = {
   attempt?: number;
+  quota?: string;
   model: string;
   version?: string;
   input?: number;

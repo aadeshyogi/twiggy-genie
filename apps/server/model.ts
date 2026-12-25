@@ -123,6 +123,11 @@ export function gemini(c: Config): Model {
           await r.body?.cancel();
           continue;
         }
+        if (r.status === 429) {
+          const details = (await r.json().catch(() => null))?.error?.details;
+          const scope = JSON.stringify(details ?? []);
+          record.quota = /PerDay/i.test(scope) ? "daily" : /PerMinute/i.test(scope) ? "minute" : "unknown";
+        }
         if (!r.ok) throw Error("provider");
         const data = await r.json();
         const u = data.usageMetadata;
