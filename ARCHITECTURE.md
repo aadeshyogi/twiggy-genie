@@ -1,4 +1,4 @@
-# Architecture through Phase 4
+# Twiggy Genie architecture
 
 ```text
 Browser (same origin) ── cookie ─┐
@@ -50,7 +50,7 @@ Gemini receives messages, compact history, city, effective restrictions and cart
 
 Only a standalone explicit approval on the next revision can invoke place_order. The Gemini function set has no order placement or cancellation action. The pending MCP challenge is stored encrypted with AES-256-GCM using the random session secret and the revision as associated data. A different session must preview again. Any intervening reply discards that approval. Commerce verifies its five-minute single-use binding under lock, including profile, address, totals and cart fingerprint. Above ₹2,000 stage one returns a new challenge and a new revision. Tracking and explicit cancellation resolve an order ID from the user or the thread's most recent placement.
 
-The turn allows seven MCP calls and two model steps with at most one retry per step for network errors or HTTP 502–504. Timeouts are 40 seconds for the agent, 15 seconds per inference and 6 seconds per SDK operation. Commerce writes are never automatically retried. The done event carries observed attempt counts via the usage array, returned model version, HTTP status, elapsed milliseconds and token fields when supplied. Missing counters remain unknown. The offline report applies standard text pricing to measured usage including cached and thinking tokens. No cost is inferred from elapsed time.
+The turn allows seven MCP calls and two model steps with at most one retry per step for network errors, interrupted response reads or HTTP 408, 500 and 502–504. A 350 ms pause respects the parent abort signal. Quota denials are surfaced without retry. Timeouts are 40 seconds for the agent, 11 seconds for the first attempt, 23.5 seconds for its retry and 6 seconds per SDK operation. Commerce writes are never automatically retried. The done event carries observed attempt counts via the usage array, returned model version, HTTP status, elapsed milliseconds and token fields when supplied. Missing counters remain unknown. The offline report applies standard text pricing to measured usage including cached and thinking tokens. No cost is inferred from elapsed time.
 
 ## Phase 5 browser and live orders
 
@@ -76,3 +76,9 @@ The production entry point runs a two-second sweep of active orders using the ex
 The local evaluator binds an ephemeral IPv4 loopback port and supplies a separate Prisma datasource restricted to a loopback URL with an eval-prefixed schema. Each original profile goes through POST /api/eval/token. A new bearer scopes chat, which uses the production Gemini adapter and authenticated MCP transport. The observer resolves that session by digest and reads only its cart lines, challenges and orders after each turn. It never provides this data to the model. Checkpoints retain catalogue IDs and synthetic text, omitting session values, conversation IDs, order IDs, challenge digests and addresses. One process owns a label. Atomic replacement prevents a partially serialized checkpoint from becoming the next resume input.
 
 The offline grader recomputes availability, dietary rules, price, quantity, location and ETA from the supplied JSON and city centres. It compares preview, approval sequence and persisted state. Timing spans token issuance through the last database read and excludes worker cooldown. The production planner keeps subjective reranking and substitutions on the Gemini path. For structured searches it uses the highest ranked eligible result directly. Vague requests can require clarification even when the planner proposed a search. Explicitly requested excluded ingredients block automatic substitution. The evaluator observes this behavior without granting any special production privileges.
+
+## Phase 8A recovery and resource limits
+
+An unqualified food request can trigger a clarification before Gemini. On a first turn with an empty cart, the server discards inferred dish and cuisine filters only for a constrained vocabulary of generic meals, exclusions and limits. Named and contextual searches retain their filters. Default lunch and dinner ranking favors savory food. When an exact search fails, broad suggestions keep safety filters and require a new user choice. Identical empty searches are skipped. Retries surround provider reads only. A lost mutation response still requires a state check.
+
+Owner and guest SSE share a process limit of 200 connections and five per account or guest key. Close releases the slot. Slow consumers with undrained output disconnect on the next poll. Each replica has its own limits. Database session and invitation checks remain authoritative. Shutdown stops scheduling and accepting requests, allows ten seconds for HTTP drain, then closes remaining sockets. An in-flight model turn can outlast that window. Inspect the cart or orders before resending after an interruption.

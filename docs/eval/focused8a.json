@@ -1,0 +1,453 @@
+{
+  "settings": {
+    "ids": [
+      28,
+      22,
+      5,
+      6,
+      15,
+      20,
+      29,
+      34
+    ],
+    "workers": "1",
+    "model": "gemini-3.1-flash-lite",
+    "revision": "04a993af9d0ded60f0cd82dff766d031328e7809",
+    "dataset": "b658a378826ea02389a84c99f663cccb932bf9a3b33de650685fe59db868d19d"
+  },
+  "results": [
+    {
+      "id": 28,
+      "date": "2026-12-25T09:36:00.095Z",
+      "turns": [
+        {
+          "message": "a vegetarian dinner without dairy under 350",
+          "response": "I picked Sprouts Chaat (Regular) (Healthy, rated 4.8/5). Tadka House 106 · 1 × Sprouts Chaat (Regular) (₹322, spice 1/5) · ₹322 including ₹0 fees · 34 min to Hyderabad. Place this order? Reply yes or no.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 993,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 862,
+              "output": 32,
+              "total": 894
+            }
+          ],
+          "preview": {
+            "restaurant": "R106",
+            "eta": 34,
+            "total": 322,
+            "lines": [
+              {
+                "id": "D2647",
+                "price": 322,
+                "quantity": 1,
+                "line_total": 322
+              }
+            ]
+          },
+          "stage": 1,
+          "cart": [
+            {
+              "dishId": "D2647",
+              "quantity": 1
+            }
+          ],
+          "proofs": [
+            [
+              1,
+              322,
+              false
+            ]
+          ],
+          "orders": []
+        },
+        {
+          "message": "yes",
+          "response": "Order placed. ₹322",
+          "tools": [
+            "place_order",
+            "view_cart"
+          ],
+          "usage": [],
+          "placed": "PLACED",
+          "cart": [],
+          "proofs": [
+            [
+              1,
+              322,
+              true
+            ]
+          ],
+          "orders": [
+            {
+              "total": 322,
+              "snapshot": {
+                "restaurant": "R106",
+                "eta": 34,
+                "total": 322,
+                "lines": [
+                  {
+                    "id": "D2647",
+                    "price": 322,
+                    "quantity": 1,
+                    "line_total": 322
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "ms": 1771,
+      "cooldownMs": 4500
+    },
+    {
+      "id": 22,
+      "date": "2026-12-25T09:36:06.369Z",
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "response": "I picked Hyderabadi Chicken Biryani (Combo) (Biryani, rated 4.8/5). Tiffin Express 76 · 2 × Hyderabadi Chicken Biryani (Combo) (₹572, spice 5/5) · ₹572 including ₹0 fees · 22 min to Hyderabad. Place this order? Reply yes or no.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 680,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 857,
+              "output": 33,
+              "total": 890
+            }
+          ],
+          "preview": {
+            "restaurant": "R076",
+            "eta": 22,
+            "total": 572,
+            "lines": [
+              {
+                "id": "D1898",
+                "price": 286,
+                "quantity": 2,
+                "line_total": 572
+              }
+            ]
+          },
+          "stage": 1,
+          "cart": [
+            {
+              "dishId": "D1898",
+              "quantity": 2
+            }
+          ],
+          "proofs": [
+            [
+              1,
+              572,
+              false
+            ]
+          ],
+          "orders": []
+        },
+        {
+          "message": "yes",
+          "response": "Order placed. ₹572",
+          "tools": [
+            "place_order",
+            "view_cart"
+          ],
+          "usage": [],
+          "placed": "PLACED",
+          "cart": [],
+          "proofs": [
+            [
+              1,
+              572,
+              true
+            ]
+          ],
+          "orders": [
+            {
+              "total": 572,
+              "snapshot": {
+                "restaurant": "R076",
+                "eta": 22,
+                "total": 572,
+                "lines": [
+                  {
+                    "id": "D1898",
+                    "price": 286,
+                    "quantity": 2,
+                    "line_total": 572
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "ms": 1100,
+      "cooldownMs": 4500
+    },
+    {
+      "id": 5,
+      "date": "2026-12-25T09:36:11.986Z",
+      "turns": [
+        {
+          "message": "order 10 paneer biryanis for the office",
+          "response": "No open match for 10 portion(s) in Pune within your diet, exclusions and limits. Would you like to try another dish?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 1023,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 868,
+              "output": 41,
+              "total": 909
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1266,
+      "cooldownMs": 4500
+    },
+    {
+      "id": 6,
+      "date": "2026-12-25T09:36:17.758Z",
+      "turns": [
+        {
+          "message": "order from Spice House 7, whatever they recommend",
+          "response": "No open match for 1 portion(s) in Bengaluru within your diet, exclusions and limits. Which restaurant did you mean?",
+          "tools": [
+            "view_cart",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 871,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 864,
+              "output": 39,
+              "total": 903
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1090,
+      "cooldownMs": 4500
+    },
+    {
+      "id": 15,
+      "date": "2026-12-25T09:36:23.358Z",
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "response": "No open match for 2 portion(s) in Delhi within your diet, exclusions and limits. Alternative: Pav Bhaji (Regular) at Dosa Cafe 21 · ₹92 each · 25 min · spice 2/5 · rated 4.9. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 951,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 857,
+              "output": 33,
+              "total": 890
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1235,
+      "cooldownMs": 4500
+    },
+    {
+      "id": 20,
+      "date": "2026-12-25T09:36:29.103Z",
+      "turns": [
+        {
+          "message": "a dessert under 150",
+          "response": "No open match for 1 portion(s) in Mumbai within your diet, exclusions and limits. Alternative: Pani Puri at Spice Point 50 · ₹136 each · 30 min · spice 4/5 · rated 4.8. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 954,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 861,
+              "output": 39,
+              "total": 900
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 1148,
+      "cooldownMs": 4500
+    },
+    {
+      "id": 29,
+      "date": "2026-12-25T09:36:34.761Z",
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "response": "No open match for 2 portion(s) in Pune within your diet, exclusions and limits. Alternative: Butter Chicken (Special) at Masala Kitchen 17 · ₹286 each · 31 min · spice 3/5 · rated 4.9. To try it, ask for it by name.",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 10203,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 857,
+              "output": 33,
+              "total": 890
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 10457,
+      "cooldownMs": 4500
+    },
+    {
+      "id": 34,
+      "date": "2026-12-25T09:36:49.733Z",
+      "turns": [
+        {
+          "message": "a dessert under 150",
+          "response": "No open match for 1 portion(s) in Hyderabad within your diet, exclusions and limits. Would you like to try another dish?",
+          "tools": [
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants"
+          ],
+          "usage": [
+            {
+              "model": "gemini-3.1-flash-lite",
+              "status": 200,
+              "ms": 2289,
+              "attempt": 0,
+              "version": "gemini-3.1-flash-lite",
+              "input": 861,
+              "output": 41,
+              "total": 902
+            }
+          ],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        },
+        {
+          "message": "no",
+          "response": "Checkout stopped. Your cart is unchanged.",
+          "tools": [],
+          "usage": [],
+          "cart": [],
+          "proofs": [],
+          "orders": []
+        }
+      ],
+      "ms": 2533,
+      "cooldownMs": 4500
+    }
+  ]
+}

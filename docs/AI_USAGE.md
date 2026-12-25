@@ -32,3 +32,7 @@ Codex inspected the existing architecture, implemented voice, Hinglish, group or
 2026-12-25 IST · Phase 7 · OpenAI Codex and Google Gemini
 
 Codex inspected the supplied dataset and previous work, authored the local evaluator, independent grading, targeted agent changes, tests and reporting, and ran PostgreSQL, REST, MCP Inspector, Chrome and Gemini checks. Gemini 3.1 Flash-Lite processed synthetic conversations. Codex checked Google's official standard API prices and estimated cost from returned metadata. Actual billing was unavailable. Targeted retests and scripted regressions are separate from scored runs. See [Phase 7 evidence](phase7.md). Human review pending. No publication or submission.
+
+2026-12-25 IST · Phase 8A · Codex and Google Gemini
+
+Codex reviewed the existing design, CSV eligibility, release configuration and security boundaries, implemented search, retry, stream and shutdown changes, corrected test fixtures and ran local verification. Gemini 3.1 Flash-Lite handled synthetic focused, full and smoke requests. No OpenAI API integration or fallback. [Verification, limitations and measured outcomes](release-audit.md). Human review pending. No publication, deployment or submission.

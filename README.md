@@ -10,6 +10,7 @@
 | G1–G3 | Incremental NDJSON, order-derived usuals and SSE order updates |
 | Phase 6 | Dictation and playback, Hinglish, shared cart and IST meal picks. [Demo and verification](docs/phase6.md) |
 | Phase 7 scored evaluation | 32/40 live. [Results and limitations](docs/phase7.md) |
+| Phase 8A local release audit | [34/40 live, 0 observed violations. Checks and open gates](docs/release-audit.md) |
 | GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
 
 ## Run locally
@@ -214,3 +215,9 @@ npm run eval:report -- trial
 Use `npm run eval -- focused 4,19 1` or a single numeric ID for a subset. Use a new lowercase label per experiment. The last argument allows one to three workers and defaults to one. Each worker waits 4.5 seconds times the worker count between tasks. Lower concurrency for limited accounts. Calls use real Gemini quota and can incur charges. The runner stops scheduling on provider 429, 401, 403, exhausted network retries or a local request failure. After resolving the problem repeat the identical command on the same revision to resume unattempted IDs. Every recorded error stays in the denominator. A forced exit can lose an in-flight case. Never run two processes with the same label. Records in `docs/eval/<label>.json` are checkpointed per case, and the report command writes `<label>.scores.json`. Regrade saved evidence offline with `npm run eval:report -- final`.
 
 For the independent adversarial suite point TEST_DATABASE_URL at another migrated disposable database and run `npm run test:adversarial`. This groups the alias tests with the agent, commerce and HTTP MCP suites. These tests overlap npm test and contribute no official intent points.
+
+## Phase 8A · 25 December 2026
+
+[Release audit and Phase 8B prerequisites](docs/release-audit.md) · [Independent scores](docs/eval/release8a.scores.json)
+
+The new Gemini run completed 34/40 with zero observed violations, up from 32/40. Median latency was 1.545 s and p95 was 12.589 s. Six misses remain, including two inconsistent requests and four unavailable matches. Run `npm run eval:report -- release8a` for the recorded scores. Use a new label and an isolated evaluation schema for a fresh run. Docker and hosted verification remain open.
