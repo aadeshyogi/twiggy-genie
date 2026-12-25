@@ -77,3 +77,7 @@ Passed npm run audit:data, generate, migrate twice, seed twice, lint, typecheck,
 Previous HEAD df932866cbf7cd4f4b96c896c54d9af228339b75. 04a993a improved generic search and Gemini recovery, cba9da5 bounded SSE and HTTP drain, 0e869a4 isolated nested suites and corrected unused model fixtures. [Release checklist, initial failures and follow-up](../docs/release-audit.md).
 
 Passed npm ci, generate, audit:data, migrate twice, seed twice, lint, typecheck, npm test (94/94), test:adversarial (64/64 overlapping), build, REST smoke, Inspector, test:browser, test:bonus, test:browser:live, English and Hinglish Gemini smoke and local production probes. npm audit returned zero advisories. Both loopback clusters stopped. Focused8a completed 2/8 and release8a 34/40 with zero observed violations. Prior reports and grading unchanged. No hosted work. Next gate is authorized Phase 8B, including Docker, CI, HTTPS, real devices, provider capacity and eligibility review. Human review pending.
+
+## Phase 8B · 25 December 2026 · incomplete
+
+Previous HEAD 1da0528dc813015e0247c18d793fdc9844403e49. Reviewed history and screenshots, created public aadeshyogi/twiggy-genie and ran git push -u origin main. Anonymous GitHub GET and main SHA verified. Actions 51766298846 passed including npm test and docker build. Documentation only. [Evidence and recovery](../docs/phase8b.md). Next verify free workspace access and quota, deploy only without charges, then run public smoke and external Inspector. No submission. Human review and five-date eligibility unresolved.

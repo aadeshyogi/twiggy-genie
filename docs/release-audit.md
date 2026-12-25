@@ -62,3 +62,7 @@ Joined the two original CSVs on restaurant ID independently of the JSON service 
 3. Google AI Studio project with server-only GEMINI_API_KEY, Gemini 3.1 Flash-Lite access, quota and budget monitoring. No OpenAI API credential required.
 4. Git, Node 24.24.0 with npm, Python 3, disposable PostgreSQL, Docker Engine or Desktop, Chrome with Playwright, MCP Inspector 2.20.0 or compatible external client, real speech-capable handset. Mint fresh disposable evaluator bearer tokens on the hosted service. GitHub and Railway web consoles suffice.
 5. Submission portal access and human review of authorship, screenshots, deadline and eligibility. Verify the five-commit-date requirement against the Dec 25 start and Dec 27 deadline. Preserve genuine history. Prepare verified URLs, incognito demo, public evidence, three-line submission and interview notes only after hosted verification. The owner handles attestation and submission.
+
+## Phase 8B · public source
+
+[Publication and hosted build evidence](phase8b.md). Anonymous access and Actions passed at 1da0528. Production deployment, remote evaluator and availability remain open.

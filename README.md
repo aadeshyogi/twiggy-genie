@@ -1,7 +1,10 @@
 # Twiggy Genie
 
+[Public repository](https://github.com/aadeshyogi/twiggy-genie) · [Actions](https://github.com/aadeshyogi/twiggy-genie/actions) · [Hosting log](docs/phase8b.md)
+
 | Capability | Status |
 | --- | --- |
+| Phase 8B | Public source and Docker build verified. Hosted app and MCP pending. |
 | M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Implemented and tested locally |
 | React / Vite | Responsive Genie chat, profile, cart, previews and timeline |
 | M2 REST commerce and M5 server guardrails | Implemented and tested locally |
@@ -52,8 +55,9 @@ With the same disposable database setup, run `npm run test:bonus` and separately
 ## Evaluator
 
 ```sh
-TOKEN=$(curl -fsS http://localhost:3000/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).token")
-curl -sS http://localhost:3000/api/profile -H "Authorization: Bearer $TOKEN"
+export BASE_URL=http://localhost:3000  # replace with verified HTTPS origin when hosted
+TOKEN=$(curl -fsS "$BASE_URL/api/eval/token" -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).token")
+curl -sS "$BASE_URL/api/profile" -H "Authorization: Bearer $TOKEN"
 ```
 
 Each POST returns HTTP 200 with only `{"token":"..."}`. The shell command captures TOKEN privately. Keep tracing off. Each call creates an independent user, even with identical inputs. Tokens expire after 24 hours by default.
@@ -94,7 +98,7 @@ See [local results](planning/PROGRESS.md), [architecture](ARCHITECTURE.md) and [
 
 ## Deployment prerequisites
 
-After publication authorization, create an empty GitHub repository, push main with its existing history and verify Actions. Connect Railway to the repository with persistent PostgreSQL. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. No live deployment yet.
+Deploy the main commit that passed Actions. Use NODE_ENV=production, SESSION_SECONDS=86400 and GEMINI_MODEL=gemini-3.1-flash-lite. Store GEMINI_API_KEY only in private runtime variables. Connect Railway to the repository with persistent PostgreSQL. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. No live deployment yet.
 
 ## Commerce HTTP API
 
@@ -133,7 +137,7 @@ For an interactive session run `node --experimental-repl-await` from the project
 const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
 const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js')
 const client = new Client({name:'local-shopper',version:'1'})
-await client.connect(new StreamableHTTPClientTransport(new URL('http://localhost:3000/mcp'), {requestInit:{headers:{Authorization:'Bearer '+process.env.TOKEN}}}))
+await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', process.env.BASE_URL || 'http://localhost:3000'), {requestInit:{headers:{Authorization:'Bearer '+process.env.TOKEN}}}))
 ;(await client.listTools()).tools.map(t => t.name)
 const call = async (name, args={}) => (await client.callTool({name,arguments:args})).structuredContent
 await call('search_restaurants',{city:'Bengaluru',dish:'Dosa'})

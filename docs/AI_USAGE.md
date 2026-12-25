@@ -36,3 +36,7 @@ Codex inspected the supplied dataset and previous work, authored the local evalu
 2026-12-25 IST · Phase 8A · Codex and Google Gemini
 
 Codex reviewed the existing design, CSV eligibility, release configuration and security boundaries, implemented search, retry, stream and shutdown changes, corrected test fixtures and ran local verification. Gemini 3.1 Flash-Lite handled synthetic focused, full and smoke requests. No OpenAI API integration or fallback. [Verification, limitations and measured outcomes](release-audit.md). Human review pending. No publication, deployment or submission.
+
+## Phase 8B
+
+Codex reviewed privacy and hosting terms, published the original Git history with owner approval, checked anonymous access and inspected Actions. Codex drafted the deployment notes and evaluator example changes. Human review of these changes is pending. No competition declaration made.
