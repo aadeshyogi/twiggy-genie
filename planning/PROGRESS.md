@@ -57,3 +57,9 @@ Previous HEAD 22e1de0a45fbe435196705eb5a0ec2fb7a887210. Backend 56e8f42 and Reac
 - Delivered onboarding, preferences, responsive chat, persistent recovery, live cart, multi-selection, staged checkout, order history and cancellation. G1 streams public server-authored results, G2 uses real order snapshots and MCP, G3 pushes authenticated simulator snapshots.
 - npm run generate, audit:data, migrate, seed, lint, typecheck, build and npm test passed. 59/59 Vitest and two Playwright scenarios passed. REST, Inspector, live Gemini CLI and live browser checks passed. See [commands, limits and screenshots](../docs/phase5.md).
 - Ready for Phase 6. No Phase 6 bonuses implemented. Free-text planning selects one dish per step. Hosting, physical devices, scale and publication remain outstanding. Human review pending.
+
+## Phase 6 · 2026-12-25 IST
+
+- Previous HEAD `5885e64`. Added English/Hindi speech controls, Hinglish planning and consent enforcement, shared carts with guest-only SSE and IST meal picks. Time of day satisfies the context option without weather.
+- PostgreSQL migration and repeat, two seeds, generation, dataset audit, lint, type checking, build, 74/74 Vitest tests, three Chrome Playwright flows, REST restart smoke, Inspector and live Gemini English and Hinglish passed locally. [Evidence, commands, failure fixes and limitations](../docs/phase6.md).
+- Speech was mocked. Physical microphone, audible playback, real phones, hosted proxy behavior, scale and human review remain unverified. Ready for Phase 7 evaluation. No score calculated.

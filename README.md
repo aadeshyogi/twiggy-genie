@@ -8,7 +8,8 @@
 | M3 authenticated MCP, all eight required tools and four edits | Local SDK and Inspector verification |
 | M4 Gemini agent and streaming chat API | Live Gemini smoke and local PostgreSQL integration passed |
 | G1–G3 | Incremental NDJSON, order-derived usuals and SSE order updates |
-| Phase 6 bonuses and full evaluation | Pending |
+| Phase 6 | Dictation and playback, Hinglish, shared cart and IST meal picks. [Demo and verification](docs/phase6.md) |
+| Phase 7 scored evaluation | Pending |
 | GitHub Actions, Docker, Railway | Configuration prepared, hosted checks pending |
 
 ## Run locally
@@ -36,7 +37,16 @@ Sign up with an email and a password of at least 12 characters. Set your address
 - Start a new chat to see your most frequently ordered basket. “My usual” checks the current menu, profile and cart before requesting approval. Cancelled orders do not count.
 - My orders shows the simulator advancing every 30 seconds. Cancellation is available through Accepted. Keep streaming response buffering off for both chat and order events. This is a simulated delivery service.
 
-For [Phase 5 verification](docs/phase5.md), build first and set TEST_DATABASE_URL to a migrated, seeded disposable PostgreSQL database. Run `npm run test:browser` with Chrome installed. On a machine using Playwright Chromium set CHROME_CHANNEL=chromium after installing its browser. Run `npm run test:browser:live` separately with an authorized server key in .env. This sends a synthetic request to Gemini and consumes quota. Keep ports 35225 and 35226 free. Screenshots are written under docs/phase5. Avoid running other database suites concurrently.
+For [Phase 5 verification](docs/phase5.md), build first and set TEST_DATABASE_URL to a migrated, seeded disposable PostgreSQL database. Run `npm run test:browser` with Chrome installed. On a machine using Playwright Chromium set CHROME_CHANNEL=chromium after installing its browser. Run `npm run test:browser:live` separately with an authorized server key in .env. This sends a synthetic request to Gemini and consumes quota. Keep ports 35225 and 35226 free. Regression screenshots go to .local/phase6-regression to preserve the original Phase 5 evidence. Avoid running other database suites concurrently.
+
+### Try the bonuses
+
+- Open a new chat and expand the current meal picks. Add a dish, then review the cart. Suggestions use Asia/Kolkata time and the seeded catalogue.
+- Choose English or हिन्दी, press **Dictate**, then **Stop**. Edit the transcript, choose **Use text** and press **Send**. **Read aloud** speaks the latest answer, which can include delivery details. The browser may send speech to its provider. Use typed input if speech is unavailable. Dictation cannot approve checkout.
+- Try “300 ke andar kuch spicy veg dikhao”, “peanut bilkul nahi” and, with one cart line, “isko do kar do”. Decline with “nahi order mat karo”. Use a separate confirmation for each approval.
+- Add a first dish, then choose **Start group order → Copy invite**. Open the private link in another browser, select guest restrictions and join. The host can end sharing and review the combined basket. Anyone holding the link can join for up to one hour.
+
+With the same disposable database setup, run `npm run test:bonus` and separately `node --env-file=.env tests/live.ts --hinglish` (uses Gemini quota). See [privacy, constraints, screenshots and manual device checks](docs/phase6.md).
 
 ## Evaluator
 

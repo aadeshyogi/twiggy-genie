@@ -1,0 +1,28 @@
+# Phase 6 · Local verification
+
+Starting commit `5885e64651821b8ab21d21cf209e6f2bda2fc172`. Windows, Node 24.24.0, loopback PostgreSQL 19, Express serving Vite production assets and installed Chrome. Synthetic accounts, names, addresses and simulated orders. No real purchases.
+
+## Demo and evidence
+
+1. Expand [meal picks](phase6/picks.png) in a new chat. The server uses breakfast from 05:00 IST, lunch from 11:00, snacks from 15:00, dinner from 19:00 and late night from 23:00. The menu updates every minute while mounted. Check the reason, price, spice, allergens and delivery estimate. Add one portion and review. Meal matching uses English catalogue names and a history-based ranking heuristic. An empty eligible set hides the panel.
+2. Choose English (India) or Hindi (India), press Dictate and allow the browser prompt. Stop, [edit the transcript](phase6/dictation.png), choose Use text and send. Cancel discards capture. Read aloud and Stop reading control the latest reply. Changing tab visibility cancels voice activity. Use a separate typed approval or the confirmation button after checking the total.
+3. Try “300 ke andar kuch spicy veg dikhao” or “३०० के अंदर कुछ तीखा वेज दिखाओ”. Choose a card. Try “peanut bilkul nahi”, “isko do kar do” and “nahi order mat karo”. Explicit exclusions persist on the basket. Multiple possible targets need clarification. An unqualified “haan” or “हाँ” can approve a current preview. “haan agar sasta hai” cannot. Free-form meaning and substitutions still depend on Gemini. Hindi responses mix Romanized Hindi with catalogue names and English details. The surrounding UI is English.
+4. Start sharing from an existing basket. Copy the link before reloading the host page. The raw link is held in memory and cannot be recovered from its digest. End sharing and start again to rotate. In two independent browser contexts [join](phase6/join.png) under different display names. Add the same dish concurrently and compare [guest](phase6/guest.png) and [host](phase6/host.png) totals. The previous preview should become inactive. End sharing, verify the old link fails, then review and confirm as host. Above ₹2,000 a second approval remains mandatory.
+
+Guests share a visible roster and basket. One active guest cookie per browser profile, with tab binding to prevent edits under another identity. Personal diet, exclusions and budget apply to that guest’s portions. Host restrictions apply to every portion. Expiring or ending access keeps the food in the host cart. Review the combined basket before approval. The catalogue cannot establish absence of cross-contact.
+
+## Speech compatibility and privacy
+
+Use HTTPS or localhost. The app detects SpeechRecognition or webkitSpeechRecognition separately from synthesis. Recognition has limited browser support and some implementations send audio to an online service. Available voices depend on the device. See [MDN recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) and [speech voices](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/getVoices). Denial, unsupported recognition or an unavailable language leaves typing available. Twiggy has no audio upload endpoint. Sent text follows normal chat storage and may reach Gemini. Playback can disclose delivery details to listeners or speech services.
+
+On a physical device, verify the browser permission prompt, both languages, silence and interruption, tab switching, correction accuracy, audible playback and stop. These checks remain outstanding. No microphone or speaker recording was used.
+
+## Reproduction and results
+
+Use README setup with DATABASE_URL and TEST_DATABASE_URL pointing at the same disposable test database for these runs. Run suites sequentially. Allow rate windows to reset between repeated runs.
+
+- npm run generate, migrate twice, seed twice and audit:data passed. Six migrations, 120 restaurants, 111 open, 3,000 dishes, eight flagged descriptions and 40 intent structures. The initial sandbox could not reach the server. Running PostgreSQL and checks together resolved it.
+- npm run lint, npm run typecheck, npm test and npm run build passed. 74/74 Vitest tests across six files including 15 added cases. Dependency annotation warnings remain. PostgreSQL coverage includes guest privacy, concurrent writes, both stale approval stages, cross-tab scope, expiry, rotation, personal and host restrictions, simulated checkout and clock-controlled picks.
+- node tests/smoke.ts passed REST rejection, placement, restart, tracking and cancellation. node tests/inspector.ts discovered 12 tools over Streamable HTTP and matched ₹343 for add and view.
+- npm run test:browser, npm run test:bonus (equivalent to node tests/browser.ts --bonus) and npm run test:browser:live are three Playwright flows. All passed. Bonus coverage used a desktop host, two independent mobile-sized guests, real HTTP, database and SSE, reload, denied preview, concurrent additions, revocation and checkout. The final run mocked speech and clipboard. Reopening a revoked invitation in the same tab initially left the old screen visible. Fragment navigation now reloads the correct route.
+- node --env-file=.env tests/live.ts passed the existing English smoke. Adding --hinglish returned three eligible choices per prompt above through gemini-3.1-flash-lite and five MCP calls per turn. One early inference timed out and recovered on retry. Both final calls returned HTTP 200 without retry. Live Chrome also received priced English choices through four tools. No hosted deployment, physical phone, load test or scored Phase 7 evaluation.
