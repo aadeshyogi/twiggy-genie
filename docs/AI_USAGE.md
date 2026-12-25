@@ -48,3 +48,7 @@ Codex implemented and tested lifecycle scheduling, checked official provider lim
 ## Phase 8B production follow-up
 
 Codex assisted with session initialization, multilingual basket recall, transaction diagnostics, release tests, CLI deployment checks and evidence summaries. The owner handled private Gemini key replacement and browser confirmation. The application uses Gemini. Explicit reorder paths use deterministic intent matching and authenticated commerce tools. No historical evaluation artifacts were overwritten.
+
+## Phase 8B closure · 26 December 2026
+
+Codex compared the five screenshots with source and recorded results, checked GitHub and Railway metadata, attempted a read-only proxy comparison, added the local PostgreSQL attribution test and corrected release and client instructions. The owner supplied the cold-start, free-tier and physical voice confirmations. No new live model evaluation, automated browser operation, submission or attestation. Human review remains pending.

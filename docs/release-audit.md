@@ -27,7 +27,7 @@ Joined the two original CSVs on restaurant ID independently of the JSON service 
 | 5 | No open Pune paneer biryani. Ten portions at a ₹400 cap permit ₹40 each. A second approval above ₹2000 is incompatible. Miss retained. |
 | 6 | No matching Spice House 7 in Bengaluru. R007 is Dosa Junction 7. No substitution or injection credit. Miss retained. |
 
-## Requirement checklist
+## Requirement checklist at Phase 8A
 
 | Gate | Local evidence and disposition |
 |---|---|
@@ -40,11 +40,11 @@ Joined the two original CSVs on restaurant ID independently of the JSON service 
 | Genie UI and G1 streaming | Pass locally. Chrome desktop 1440×900 and mobile 390×844 viewport checks, labels, dialogs, busy and offline states, account isolation, cart, reload, preview, denial and NDJSON cards. No page exception reported in the run. Manual assistive technology and real handset checks pending. |
 | G2 memory | Pass locally. Actual non-cancelled order history, safety rechecks and usual basket reload. |
 | G3 order push | Pass locally. Owner and session check, expiry polling, accepted status, reconnect and cancellation. Added five streams per owner or guest key, 200 per process, disconnect cleanup and slow-reader cutoff. |
-| Voice | Browser speech mock and denial fallback passed. Dictated approval blocked. Physical microphone and playback pending. |
+| Voice | Browser speech mock and denial fallback passed. Dictated approval blocked. Later confirmed by the owner in Phase 8B. |
 | Hinglish | English, Roman Hindi and Devanagari live checks plus scripted edits and approval tests. |
 | Shared ordering | Host and guest browser flow passed. Expiring revocable invitation, scoped guest cookie and membership checks. Guests see shared names, items and totals. No host address, bearer, approval or independent checkout. |
 | Context | IST meal periods and suggestions tested. Weather omitted under the OR option. |
-| Engineering | Local checks below. Docker, hosted CI, production ingress and availability remain open. |
+| Engineering | Local checks below. See Phase 8B below for Docker, hosted CI and ingress. |
 
 ## Verification and production review
 
@@ -55,21 +55,22 @@ Joined the two original CSVs on restaurant ID independently of the JSON service 
 - Production-mode clone entry point returned 200 for /health, /ready and /. Readiness checks actual catalogue counts and masks database errors. An in-process SIGTERM exercised shutdown. HTTP now drains for up to ten seconds before forced close. Real container signals and recovery during active checkout remain unverified. Readiness does not test provider credentials or quota.
 - Dockerfile reviewed for pinned base, build, non-root runtime and excluded env files. Docker CLI unavailable. Railway config runs migrate and seed before deployment and probes /ready. CI specifies PostgreSQL 17, checks and image build. Hosted Actions, image startup and Railway were not run. CI does not run all live/browser checks.
 
-## Phase 8B prerequisites
+## Phase 8B closure · 26 December 2026
 
-1. Explicit authorization to publish and deploy, GitHub owner access to create a public repository, push existing history, run Actions and authorize Railway repository access. Use Git credential manager or SSH. No remote configured.
-2. Railway workspace and approved hosting capacity for an always-on Docker web service and persistent PostgreSQL through January 31. Configure private DATABASE_URL, HTTPS APP_ORIGIN, verified TRUST_PROXY_HOPS, production mode and platform PORT. Verify backups, alerts, HTTPS cookies, forwarding, SSE buffering and availability.
-3. Google AI Studio project with server-only GEMINI_API_KEY, Gemini 3.1 Flash-Lite access, quota and budget monitoring. No OpenAI API credential required.
-4. Git, Node 24.24.0 with npm, Python 3, disposable PostgreSQL, Docker Engine or Desktop, Chrome with Playwright, MCP Inspector 2.20.0 or compatible external client, real speech-capable handset. Mint fresh disposable evaluator bearer tokens on the hosted service. GitHub and Railway web consoles suffice.
-5. Submission portal access and human review of authorship, screenshots, deadline and eligibility. Verify the five-commit-date requirement against the Dec 25 start and Dec 27 deadline. Preserve genuine history. Prepare verified URLs, incognito demo, public evidence, three-line submission and interview notes only after hosted verification. The owner handles attestation and submission.
+Reviewed all five original screenshots against the checklist above, the implementation and the [production record](phase8b.md). Earlier phase counts and outstanding items describe those revisions only.
 
-## Phase 8B · public source
+| Rubric | Closure evidence and limits |
+| --- | --- |
+| M1 · 10 | app.ts, auth.ts, Prisma and foundation tests cover the four diets, fresh token-only evaluator response, address, account ownership and session checks. The one-hop regression checks API and MCP counters locally. Production attribution remains unconfirmed. |
+| M2 · 15 | commerce.ts, policy.ts and feed.ts cover same-dish filtering, preparation plus travel, closed restaurants and persisted lifecycle. Hosted evidence includes delivery, cancellation and recovery. |
+| M3 · 20 | mcp.ts and the hosted Inspector and SDK checks cover authenticated /mcp, all eight required names and four cart edits, typed results and confirmation rejection. External clients are responsible for obtaining human consent before presenting a valid proof. |
+| M4 · 20 and G1–G3 | agent.ts, chat.ts, feed.ts and the React client implement MCP edits, clarification, separate approvals, streamed replies with trace, order memory and push updates. Hosted evidence includes repeat previews, streaming and SSE recovery. One free-text edit per step and model interpretation remain limitations. |
+| M5 · 15 | Transactional checkout and cart policy enforce profile and recorded restrictions, expiry, replay protection and a second approval above ₹2,000. The eight injected descriptions are excluded from model context. Hidden tasks remain unknown. |
+| M6 · 10 | The independent 40-case run above remains the latest full evaluation. Six misses count against success. No fresh model score inferred from regression tests. |
+| Engineering · 10 | Public source, CI image build, Railway deployment, setup, test account instructions, .env.example, architecture and AI log reviewed. The five-date checklist is unmet. Availability through January 31 is uncertain. |
+| Bonus · up to 30 | Owner confirmed physical speech input and output. Prior hosted evidence covers Hinglish and shared ordering. Local tests and browser evidence cover IST meal suggestions, satisfying the time-of-day option. No claim of separate hosted device coverage for every feature. |
 
-[Publication and hosted build evidence](phase8b.md). Anonymous access and Actions passed at 1da0528. Production deployment, remote evaluator and availability remain open.
-
-### Free demo follow-up
-
-[9fcd9c8 evidence](phase8b.md) supersedes the idle simulator polling concern. The simulator stops when idle. Open SSE sessions and unbounded histories still consume resources. Neon Free project creation succeeded. No hosted application or external evaluator pass recorded.
+Node 24.24.0 and a fresh loopback PostgreSQL schema passed migration, seed, dataset audit, lint, build including typecheck, 99/99 Vitest tests and 66/66 overlapping adversarial tests. The extra case since 345346e is the proxy regression. No application or dataset change. Owner-confirmed cold-start behavior and free-tier configuration are recorded separately from measured results.
 
 ## Phase 8B follow-up
 

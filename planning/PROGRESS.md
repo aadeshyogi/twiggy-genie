@@ -89,3 +89,7 @@ Pushed 9fcd9c8. Actions 51768784535 passed. Local npm run generate, audit:data, 
 ## Phase 8B hosted follow-up
 
 Continued from 4e6e780. Published 1396d33 with refresh initialization, multilingual reorder support, sanitized diagnostics and independent hosted MCP tests. Follow-up checks cover eligible historical baskets after preference changes. See [evidence and unresolved gates](../docs/phase8b.md). Phase 8B remains open. No competition submission or authorship declaration.
+
+## Phase 8B closure · 26 December 2026
+
+Starting HEAD fe44955 matched public main, CI and Railway. Added c9d5299 for one-hop attribution and separate API and MCP counters. Node 24.24.0, fresh local PostgreSQL schema, migration, seed, audit:data, lint, build including typecheck, 99/99 tests and 66/66 overlapping adversarial cases passed. Updated hosted SDK instructions, scheduling, timeout and [release evidence](../docs/release-audit.md). Prior live result remains 34/40 with zero observed violations. Owner confirmed cold-start behavior, free-tier configuration and physical voice input and output. Production counter correlation blocked by database DNS. Five-date requirement unmet and January 31 availability uncertain. Ready for Phase 8C review with those caveats. Phase 8C has not started.

@@ -4,7 +4,7 @@
 
 | Capability | Status |
 | --- | --- |
-| Phase 8B | Public source, Docker build and idle scheduler verified. Neon Free PostgreSQL 17 provisioned in Singapore. [Live demo](https://twiggyserver-production-5116d079.up.railway.app) · [Streamable HTTP MCP](https://twiggyserver-production-5116d079.up.railway.app/mcp). Sleeping trial, availability may vary. |
+| Phase 8B | Public source, Docker build and idle scheduler verified. Neon Free PostgreSQL 17 provisioned in Singapore. [Live demo](https://twiggyserver-production-5116d079.up.railway.app) · [Streamable HTTP MCP](https://twiggyserver-production-5116d079.up.railway.app/mcp). The service can sleep. Availability through January 31 is not guaranteed. |
 | M1 auth, evaluator tokens, isolated profiles, PostgreSQL catalogue | Local tests and hosted smoke checks passed |
 | React / Vite | Responsive Genie chat, profile, cart, previews and timeline |
 | M2 REST commerce and M5 server guardrails | Local tests and hosted smoke checks passed |
@@ -14,7 +14,9 @@
 | Phase 6 | Dictation and playback, Hinglish, shared cart and IST meal picks. [Demo and verification](docs/phase6.md) |
 | Phase 7 scored evaluation | 32/40 live. [Results and limitations](docs/phase7.md) |
 | Phase 8A local release audit | [34/40 live, 0 observed violations. Checks and open gates](docs/release-audit.md) |
-| GitHub Actions, Docker, Railway | Actions passed and Railway deployed 345346e. See the hosting log for remaining checks. |
+| GitHub Actions, Docker, Railway | Verified on main at [fe44955](https://github.com/aadeshyogi/twiggy-genie/actions/runs/51840257596). See the hosting log for revision and proxy evidence. |
+
+The owner confirmed cold-start behavior, free-tier configuration and physical microphone input and playback. These are owner reports. The [release checklist](docs/release-audit.md) distinguishes them from automated checks.
 
 ## Run locally
 
@@ -34,7 +36,7 @@ Visit http://localhost:3000. GET /health reports liveness. GET /ready checks dat
 
 ## Using Genie
 
-Sign up with an email and a password of at least 12 characters. Set your address, diet, exclusions and optional order budget. Use Preferences to edit them. Distance estimates use the city centre unless coordinates are supplied through the API. Use synthetic details for local testing.
+Sign up with an email and a password of at least 12 characters. Set your address, diet, exclusions and optional order budget. Use Preferences to edit them. Distance estimates use the city centre unless coordinates are supplied through the API. For a test login, register a fresh synthetic account such as `demo-48291@example.test` with a private password, then sign out and sign back in. No shared credentials are needed.
 
 - Ask for suggestions or use Explore menus to pick several dishes from one restaurant. All chats share one account cart. Use the bag on narrow screens.
 - Review quantities, restrictions, total and destination. Approvals expire after five minutes. Above ₹2,000 confirm twice in separate turns. Decline keeps the cart. After a lost response refresh the page and check My orders before acting again.
@@ -98,7 +100,7 @@ See [local results](planning/PROGRESS.md), [architecture](ARCHITECTURE.md) and [
 
 ## Deployment prerequisites
 
-Deploy the main commit that passed Actions. Use NODE_ENV=production, SESSION_SECONDS=86400 and GEMINI_MODEL=gemini-3.1-flash-lite. Store GEMINI_API_KEY only in private runtime variables. Connect Railway to the repository and use the Neon Free database. For one replica, start with a TLS direct Neon URL and append &connection_limit=4&connect_timeout=15&pool_timeout=15 to its existing query string. This uses Prisma’s bounded pool and supports migrations. Check the Free tier and absence of billing before connecting Gemini. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Railway configuration runs migration and seed before release and checks /ready. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. The Singapore service uses one trusted hop. See [hosted evidence](docs/phase8b.md) for the release command and recovery.
+Deploy the main commit that passed Actions. Use NODE_ENV=production, SESSION_SECONDS=86400 and GEMINI_MODEL=gemini-3.1-flash-lite. Store GEMINI_API_KEY only in private runtime variables. Connect Railway to the repository and use the Neon Free database. For one replica, start with a TLS direct Neon URL and append &connection_limit=4&connect_timeout=15&pool_timeout=15 to its existing query string. This uses Prisma’s bounded pool and supports migrations. Keep billing disabled for this demo. Set DATABASE_URL privately, APP_ORIGIN to the public HTTPS origin and TRUST_PROXY_HOPS only after verifying the trusted ingress path. Keep the default zero for direct connections. Railway supplies PORT. The image sets production mode. Set the service pre-deploy command to `sh -c "npm run migrate && npm run seed"` and the health check to `/ready`. Preserve these settings independently of legacy railway.json. Verify HTTPS, cookie behavior and the evaluator remotely before sharing a URL. The Singapore service uses one trusted hop. See [hosted evidence](docs/phase8b.md) for the release command and recovery.
 
 ## Commerce HTTP API
 
@@ -116,17 +118,17 @@ Use the account API headers and authenticated session. All paths below are under
 
 Each cart uses one restaurant in the delivery city and 1–99 units per line. Prices are whole INR with zero extra fees. Diet, allergens and budget on add, set, swap and preview tighten the cart until emptied. Search filters only affect that query. Pass intended restrictions to cart operations too. Change the default budget deliberately through PATCH profile. Common allergen aliases such as groundnuts, milk and tree nuts normalize to catalogue keys. Safety checks depend on dataset accuracy.
 
-Confirmation IDs last five minutes each. Preview again after edits or expiry. Travel uses Haversine distance at 25 km/h rounded up to whole minutes plus the longest parallel prep time. Simulation advances every 30 seconds on tracking or cancellation. Cancel while PLACED or ACCEPTED.
+Confirmation IDs last five minutes each. Preview again after edits or expiry. Travel uses Haversine distance at 25 km/h rounded up to whole minutes plus the longest parallel prep time. The simulator schedules 30-second transitions. Tracking and cancellation also catch up missed steps. Cancel while PLACED or ACCEPTED.
 
 After the verification commands, run `node tests/smoke.ts` alone with TEST_DATABASE_URL pointing to the disposable seeded database and port 35219 free. It temporarily edits catalogue fields, restores them in a finally block and restarts the production server. Reseed after an interrupted run.
 
 ## MCP connection
 
-With the app running, use the shell command under Evaluator or run this in PowerShell.
+Use the hosted shell example under Evaluator or run this in PowerShell. For local development set BASE_URL to http://localhost:3000 before minting the token. Use that same origin for the SDK.
 
 ~~~powershell
-$base = 'http://localhost:3000'
-$TOKEN = (Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}').token
+$env:BASE_URL = 'https://twiggyserver-production-5116d079.up.railway.app'
+$TOKEN = (Invoke-RestMethod -Method Post -Uri "$env:BASE_URL/api/eval/token" -ContentType 'application/json' -Body '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}').token
 ~~~
 
 In a trusted client choose **Streamable HTTP**, URL `https://twiggyserver-production-5116d079.up.railway.app/mcp` (local development uses `http://localhost:3000/mcp`), and set the private Authorization header to `Bearer <value of TOKEN>` on every request. Use the same token across turns. Keep tokens, addresses and confirmation IDs out of prompts, logs and source control. Use HTTPS outside local development.
@@ -222,6 +224,6 @@ For the independent adversarial suite point TEST_DATABASE_URL at another migrate
 
 ## Phase 8A · 25 December 2026
 
-[Release audit and Phase 8B prerequisites](docs/release-audit.md) · [Independent scores](docs/eval/release8a.scores.json)
+[Release audit and hosted follow-up](docs/release-audit.md) · [Independent scores](docs/eval/release8a.scores.json)
 
-The new Gemini run completed 34/40 with zero observed violations, up from 32/40. Median latency was 1.545 s and p95 was 12.589 s. Six misses remain, including two inconsistent requests and four unavailable matches. Run `npm run eval:report -- release8a` for the recorded scores. Use a new label and an isolated evaluation schema for a fresh run. Hosted verification is tracked separately in the hosting log.
+The new Gemini run completed 34/40 with zero observed violations, up from 32/40. The run averaged 4.75 MCP calls and 4.643 s per task. Estimated cost for reported tokens was $0.010731 across the run, with usage missing for eight attempts. Median latency was 1.545 s and p95 was 12.589 s. Six misses remain, including two inconsistent requests and four unavailable matches. Run `npm run eval:report -- release8a` for the recorded scores. Use a new label and an isolated evaluation schema for a fresh run. Hosted verification is tracked separately in the hosting log.
